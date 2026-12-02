@@ -31,7 +31,7 @@ Probed with real purchases ($0.01 each) before building.
 
 ## Honest limits
 - **Approvals (delegates):** none of the 3 wallets (nor ~20 more scanned) had an SPL delegate set, so this rule is covered by unit tests on real RPC-shaped data, not a live example.
-- **Compromised-wallet "sweep" rule:** the last 20 moves are checked (money in, then 80%+ out within 10 s). No live sweep wallet was found; covered by unit tests. Very busy wallets (exchange or bot) are skipped on purpose. The big wallet is not judged for this reason or is clean; the page says which.
+- **Compromised-wallet "sweep" rule:** the last 20 moves are checked (money in, then 80%+ out within 10 s). No live sweep wallet was found; covered by unit tests. Very busy wallets (exchange or bot) are skipped on purpose. On the big wallet this finding was 🟢 (clean or skipped as too busy), so it is not in the top 3.
 - **Token names:** the first 240 unknown tokens per wallet are read (a wallet with thousands has the rest counted, not named).
 - **Prices:** only well-known tokens (SOL, USDC, USDT, JUP, BONK, WIF, ...) are priced; everything else shows "no price" (that is part of the spam signal).
 - A token that shares a name with a known one but has another mint is called fake; real Wormhole USDC/USDT are allowed.
