@@ -14,20 +14,23 @@ export async function getSol(address: string): Promise<number> {
   return r.value / 1e9;
 }
 
+/** One `jsonParsed` token account -> the few fields we need. Empty accounts (and no live approval) give null. */
+export function parseTokenAccount(a: any, program22 = false): TokenAccount | null {
+  const info = a?.account?.data?.parsed?.info;
+  if (!info?.mint) return null;
+  const amount = Number(info.tokenAmount?.uiAmountString ?? info.tokenAmount?.uiAmount ?? 0);
+  const dec = Number(info.tokenAmount?.decimals ?? 0);
+  const delegated = info.delegate && info.delegatedAmount ? Number(info.delegatedAmount.uiAmountString ?? Number(info.delegatedAmount.amount) / 10 ** dec) : 0;
+  if (amount <= 0 && !(info.delegate && delegated > 0)) return null;
+  return { mint: String(info.mint), amount, delegate: info.delegate ? String(info.delegate) : undefined, delegatedAmount: info.delegate ? delegated : undefined, program22 };
+}
+
 /** Every token account the wallet owns with something in it (empty accounts are skipped). */
 export async function getTokenAccounts(owner: string): Promise<TokenAccount[]> {
   const out: TokenAccount[] = [];
   for (const [programId, program22] of [[TOKEN_PROGRAM, false], [TOKEN_2022_PROGRAM, true]] as const) {
     const r = await solRpc<{ value: any[] }>('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }], 40_000).catch((e) => { if (!program22) throw e; return { value: [] }; });
-    for (const a of r.value) {
-      const info = a.account?.data?.parsed?.info;
-      if (!info?.mint) continue;
-      const amount = Number(info.tokenAmount?.uiAmountString ?? info.tokenAmount?.uiAmount ?? 0);
-      const dec = Number(info.tokenAmount?.decimals ?? 0);
-      const delegated = info.delegatedAmount ? Number(info.delegatedAmount.uiAmountString ?? Number(info.delegatedAmount.amount) / 10 ** dec) : 0;
-      if (amount <= 0 && !(info.delegate && delegated > 0)) continue;
-      out.push({ mint: String(info.mint), amount, delegate: info.delegate ? String(info.delegate) : undefined, delegatedAmount: info.delegate ? delegated : undefined, program22 });
-    }
+    for (const a of r.value) { const t = parseTokenAccount(a, program22); if (t) out.push(t); }
   }
   return out;
 }

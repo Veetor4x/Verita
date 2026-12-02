@@ -5,7 +5,7 @@ import { impersonates } from './known.js';
 import {
   approvalsFinding, concentrationFinding, detectSweeps, sweepsFinding, tokensFinding, topFindings, type Holding, type TxFacts,
 } from './findings.js';
-import { parseMetadata, txFacts } from './read.js';
+import { parseMetadata, parseTokenAccount, txFacts } from './read.js';
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const W = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
@@ -27,6 +27,7 @@ test('impersonation: same symbol, other mint', () => {
   assert.equal(impersonates('USDC', 'USD Coin', USDC), null);
   assert.equal(impersonates('u s d c', '', 'FAKE')?.symbol, 'USDC');
   assert.equal(impersonates('MOON', 'Moon cat', 'FAKE'), null);
+  assert.equal(impersonates('USDT', 'Tether USD (Wormhole)', 'Dn4noZ5jgGfkntzcQSUZ8czkreiZ1ForXYoV2H8Dm7S1'), null); // real bridged copy
 });
 
 test('tokens: fake -> red, spam -> yellow, nothing -> green', () => {
@@ -110,4 +111,18 @@ test('txFacts: reads SOL change, signer and receiver', () => {
   const f = txFacts('sig', t, W)!;
   assert.equal(f.solDelta, -5); assert.equal(f.walletSigned, true); assert.equal(f.to, 'Thief');
   assert.equal(txFacts('sig', { ...t, meta: { ...t.meta, err: {} } }, W), null);
+});
+
+test('token account with a delegate (approval) is read', () => {
+  const acc = { pubkey: 'TA', account: { data: { parsed: { info: {
+    mint: USDC, owner: W, delegate: 'Dele1111111111111111111111111111111111111', state: 'initialized',
+    tokenAmount: { amount: '5000000', decimals: 6, uiAmount: 5, uiAmountString: '5' },
+    delegatedAmount: { amount: '2000000', decimals: 6, uiAmount: 2, uiAmountString: '2' },
+  } } } } };
+  const t = parseTokenAccount(acc)!;
+  assert.equal(t.delegate, 'Dele1111111111111111111111111111111111111'); assert.equal(t.delegatedAmount, 2); assert.equal(t.amount, 5);
+  // no delegate -> no approval; empty account without approval -> skipped
+  const plain = { account: { data: { parsed: { info: { mint: USDC, tokenAmount: { amount: '1', decimals: 6, uiAmountString: '1' } } } } } };
+  assert.equal(parseTokenAccount(plain)!.delegate, undefined);
+  assert.equal(parseTokenAccount({ account: { data: { parsed: { info: { mint: USDC, tokenAmount: { amount: '0', decimals: 6, uiAmountString: '0' } } } } } }), null);
 });

@@ -43,14 +43,14 @@ export function tokensFinding(holdings: Holding[]): WalletFinding {
 /** 2. Token approvals (SPL "delegate"): someone else may move your tokens. */
 export function approvalsFinding(holdings: Holding[], totalUsd: number | null): WalletFinding {
   const open = holdings.filter((h) => h.delegate && (h.delegatedAmount ?? 0) > 0);
-  if (open.length === 0) return { id: 'approvals', level: 'SAFE', text: 'No token approvals: nobody else can move your tokens.' };
+  if (open.length === 0) return { id: 'approvals', level: 'SAFE', text: 'No token approvals: nobody else can move these tokens.' };
   const pricedUsd = open.reduce((s, h) => s + (h.usd !== null && h.amount > 0 ? h.usd * Math.min(1, (h.delegatedAmount ?? 0) / h.amount) : 0), 0);
   const big = pricedUsd >= 500 || (totalUsd ? pricedUsd >= 0.25 * totalUsd && pricedUsd >= 50 : false);
   const who = [...new Set(open.map((h) => shortAddr(h.delegate!)))].slice(0, 2).join(', ');
   const amt = pricedUsd > 0 ? ` (about $${Math.round(pricedUsd).toLocaleString('en-US')})` : '';
   return {
     id: 'approvals', level: big ? 'SCAM' : 'CAREFUL',
-    text: `${open.length} ${plural(open.length, 'token lets', 'tokens let')} another address (${who}) move your tokens${amt}. Revoke it if you do not know why.`,
+    text: `${open.length} ${plural(open.length, 'token lets', 'tokens let')} another address (${who}) move the tokens${amt}. Revoke it if you do not know why.`,
   };
 }
 
@@ -65,7 +65,7 @@ export function concentrationFinding(holdings: Holding[], totalUsd: number | nul
     const stable = knownByMint(top.mint)?.stable;
     return stable
       ? { id: 'concentration', level: 'SAFE', text: `${pct}% is in ${top.symbol}, a steady dollar coin. That is calm.` }
-      : { id: 'concentration', level: 'CAREFUL', text: `${pct}% of your money is in one asset (${top.symbol}). If it drops, you drop with it.` };
+      : { id: 'concentration', level: 'CAREFUL', text: `Most of the money (${pct}%) is in one asset (${top.symbol}). If its price drops, the whole wallet drops.` };
   }
   return { id: 'concentration', level: 'SAFE', text: `Spread out: the biggest asset (${top.symbol}) is ${pct}% of the total.` };
 }

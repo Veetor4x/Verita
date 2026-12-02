@@ -28,8 +28,12 @@ export const normName = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
 const byName = new Map<string, KnownToken>();
 for (const t of KNOWN_TOKENS) { byName.set(normName(t.symbol), t); byName.set(normName(t.name), t); }
 // Wrapped SOL is not an impersonation target by the plain word "SOL" alone... but "USDC", "Jupiter" etc. are.
+// Real bridged copies (Wormhole): same symbol as the native token on purpose, so they are not fakes.
+const BRIDGED_OK = new Set(['Dn4noZ5jgGfkntzcQSUZ8czkreiZ1ForXYoV2H8Dm7S1' /* USDT (Wormhole) */, 'A9mUU4qviSctJVPJdBJWkb28deg915LYJKrzQ19ji3FM' /* USDC (Wormhole) */]);
+
 /** The real token this symbol/name pretends to be, if the mint is not the real one. */
 export function impersonates(symbol: string, name: string, mint: string): KnownToken | null {
+  if (BRIDGED_OK.has(mint)) return null;
   for (const key of [normName(symbol), normName(name)]) {
     const t = key ? byName.get(key) : undefined;
     if (t && t.mint !== mint) return t;

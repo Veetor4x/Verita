@@ -73,25 +73,28 @@ export async function checkWallet(address: string): Promise<CheckResult> {
     if (a.delegate && (a.delegatedAmount ?? 0) > 0) { h.delegate = a.delegate; h.delegatedAmount = (h.delegatedAmount ?? 0) + (a.delegatedAmount ?? 0); }
     byMint.set(a.mint, h);
   }
+  // Wrapped SOL is just SOL in a token account: fold it into the SOL line.
+  const wsol = byMint.get(SOL_MINT)?.amount ?? 0;
+  byMint.delete(SOL_MINT);
   const holdings = [...byMint.values()];
+  const solTotal = sol + wsol;
 
   // 2. Paid: SOL price (Telegraph), then each well-known token held (max 4, biggest amounts first).
-  const solPrice = sol > 0 || holdings.some((h) => h.mint === SOL_MINT) ? await priceOf(ctx, 'SOL') : null;
+  const solPrice = solTotal > 0 ? await priceOf(ctx, 'SOL') : null;
   telegraph.push({ intent: 'CRYPTO_PRICE_USD', what: 'SOL and token prices', status: solPrice ? 'used' : 'no-usable-answer' });
   const symbolPrice = new Map<string, number | null>([['SOL', solPrice]]);
-  const knownHeld = holdings.filter((h) => h.known && h.mint !== SOL_MINT).sort((a, b) => b.amount - a.amount).slice(0, 4);
+  const knownHeld = holdings.filter((h) => h.known).sort((a, b) => b.amount - a.amount).slice(0, 4);
   for (const h of knownHeld) symbolPrice.set(h.symbol, await priceOf(ctx, h.symbol));
   for (const h of holdings) {
-    if (h.mint === SOL_MINT) h.symbol = 'SOL';
     const p = symbolPrice.get(h.symbol);
     if (h.known && p) h.usd = h.amount * p;
   }
-  const solUsd = solPrice ? sol * solPrice : null;
+  const solUsd = solPrice ? solTotal * solPrice : null;
   const pricedSum = holdings.reduce((s, h) => s + (h.usd ?? 0), 0);
   const totalUsd = solUsd !== null || pricedSum > 0 ? (solUsd ?? 0) + pricedSum : null;
 
   // The wallet's native SOL is a holding too (for the concentration rule).
-  const all: Holding[] = [...(sol > 0 ? [{ mint: 'SOL', symbol: 'SOL', name: 'Solana', amount: sol, usd: solUsd, known: true }] : []), ...holdings.filter((h) => h.mint !== SOL_MINT || h.amount > 0)];
+  const all: Holding[] = [...(solTotal > 0 ? [{ mint: SOL_MINT, symbol: 'SOL', name: 'Solana', amount: solTotal, usd: solUsd, known: true }] : []), ...holdings];
 
   // 3. Paid second opinion on the SOL balance (cross-check, reported but never changes the numbers).
   const opinion = await balanceOpinion(ctx, address);
@@ -109,8 +112,7 @@ export async function checkWallet(address: string): Promise<CheckResult> {
     status: to ? (flaggedTo === null ? 'no-usable-answer' : 'used') : 'not-needed',
     note: to ? undefined : 'Only bought when funds were drained within seconds.',
   });
-  for (const i of ['ONCHAIN_TX_LOOKUP_GENERAL', 'TRANSACTION_RISK_GENERAL', 'TOKEN_HOLDER_COUNT_GENERAL', 'FRAUD_RISK_GENERAL'])
-    telegraph.push({ intent: i, what: 'Tried while building this feature', status: 'no-usable-answer', note: 'Top miners only support EVM chains (or returned empty answers) for Solana input.' });
+  telegraph.push({ intent: 'ONCHAIN_TX_LOOKUP_GENERAL, TRANSACTION_RISK_GENERAL, TOKEN_HOLDER_COUNT_GENERAL, FRAUD_RISK_GENERAL', what: 'Tried while building this', status: 'no-usable-answer', note: 'Top miners only handle EVM chains, or return empty answers, for Solana input.' });
 
   // 5. Findings.
   const findings = topFindings([
@@ -121,12 +123,12 @@ export async function checkWallet(address: string): Promise<CheckResult> {
   const top = [...all].sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1) || b.amount - a.amount).slice(0, 8);
   const unpriced = all.filter((h) => h.usd === null).length;
   const wallet: WalletXray = {
-    address, sol, totalUsd, tokenCount: all.length, unpricedCount: unpriced,
+    address, sol: solTotal, totalUsd, tokenCount: all.length, unpricedCount: unpriced,
     top: top.map((h) => ({ symbol: h.symbol || 'unnamed', name: h.name, mint: h.mint, amount: h.amount, usd: h.usd, known: h.known })),
     findings, telegraph,
   };
   const facts = [
-    { label: 'SOL', value: `${fmt(sol, 4)}${solUsd !== null ? ` (≈ $${fmt(solUsd)})` : ''}` },
+    { label: 'SOL', value: `${fmt(solTotal, 4)}${solUsd !== null ? ` (≈ $${fmt(solUsd)})` : ''}` },
     { label: 'Total value', value: totalUsd !== null ? `≈ $${fmt(totalUsd)}` : 'Could not price' },
     { label: 'Tokens', value: `${holdings.length} held, ${holdings.filter((h) => h.usd === null).length} with no price` },
   ];

@@ -101,7 +101,7 @@ export function walletResultPage(r: CheckResult): string {
 <section class="hold">
   <h2>Biggest holdings</h2>
   <table><thead><tr><th>Token</th><th class="num">Amount</th><th class="num">Value</th></tr></thead><tbody>${rows}</tbody></table>
-  <p class="meta">${w.tokenCount} assets in total, ${w.unpricedCount} with no price.</p>
+  <p class="meta">${w.tokenCount} ${w.tokenCount === 1 ? 'asset' : 'assets'} in total, ${w.unpricedCount} with no price.</p>
 </section>
 
 <details class="more" open>
@@ -109,7 +109,7 @@ export function walletResultPage(r: CheckResult): string {
   <p class="sum">Cost <strong>$${r.details.totalCostUsd.toFixed(2)}</strong>${r.details.cached ? ' (cache hit)' : ''} · <strong>${bought}</strong> check${bought === 1 ? '' : 's'} bought</p>
   <p class="meta">Wallet and token data come free from public Solana nodes. Prices come from Telegraph miners. Tap a signal_hash to verify it on Telegraph.</p>
   <p class="lbl">Solana on Telegraph: what we tried</p>
-  <ul class="srcs">${w.telegraph.map((t) => `<li><code>${esc(t.intent)}</code> – ${esc(t.what)}: ${TG_STATUS[t.status]}${t.note ? `. ${esc(t.note)}` : ''}</li>`).join('')}</ul>
+  <ul class="srcs tg">${w.telegraph.map((t) => `<li><code>${esc(t.intent)}</code> – ${esc(t.what)}: ${TG_STATUS[t.status]}${t.note ? `. ${esc(t.note)}` : ''}</li>`).join('')}</ul>
   ${receiptCards(r) || '<p class="meta">Nothing was bought for this result.</p>'}
 </details>
 <p><a href="/wallet">X-ray another wallet</a></p>`;

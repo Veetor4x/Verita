@@ -17,3 +17,4 @@
 .hold td { padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
 .hold .num { text-align: right; padding-left: 8px; white-space: nowrap; }
 .tag { font-size: .7rem; color: var(--careful); background: var(--careful-bg); padding: 1px 6px; border-radius: 99px; }
+.tg li, .tg code { word-break: normal; overflow-wrap: anywhere; }
