@@ -6,10 +6,10 @@ import { config } from '../config.js';
 import { officialUrl } from './official.js';
 import type { Stats, StatBlock } from '../db/index.js';
 
-const CLASS = { SAFE: 'safe', CAREFUL: 'careful', SCAM: 'scam' } as const;
+export const CLASS = { SAFE: 'safe', CAREFUL: 'careful', SCAM: 'scam' } as const;
 const DISCLAIMER = '⚠️ Always confirm on official channels before acting.';
 
-const page = (title: string, body: string, description: string) => `<!doctype html>
+export const page = (title: string, body: string, description: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -24,7 +24,7 @@ ${body}
 </main></body></html>`;
 
 /** Link that lets anyone verify a signal on Telegraph. Only real 0x…64-hex hashes become links. */
-function verifyLink(hash: string): string {
+export function verifyLink(hash: string): string {
   if (!/^0x[0-9a-fA-F]{64}$/.test(hash)) return `<code>${esc(hash || '-')}</code>`;
   return `<a class="hash" href="${esc(config.telegraphBaseUrl)}/engine/v1/signal/${hash}" rel="noopener" target="_blank"><code>${hash}</code></a>`;
 }
@@ -162,6 +162,7 @@ export function landingPage(opts: { error?: string; text?: string } = {}): strin
     <a class="btn shimmer" href="${TELEGRAM_BOT_URL}" rel="noopener" target="_blank">Add to Telegram</a>
     <a class="btn" id="try" href="#check">Try it here</a>
   </div>
+  <p class="xray-link"><a href="/wallet">🔍 Wallet X-ray <span>(Solana)</span></a></p>
 </section>
 
 <section id="check" aria-labelledby="check-h">
@@ -190,7 +191,7 @@ export function landingPage(opts: { error?: string; text?: string } = {}): strin
 </main>
 
 <footer>
-  <div class="row"><a href="${TELEGRAM_BOT_URL}" rel="noopener" target="_blank">Telegram</a><a href="${esc(GITHUB_URL)}" rel="noopener" target="_blank">GitHub</a><a href="/stats">Proof &amp; receipts</a></div>
+  <div class="row"><a href="${TELEGRAM_BOT_URL}" rel="noopener" target="_blank">Telegram</a><a href="${esc(GITHUB_URL)}" rel="noopener" target="_blank">GitHub</a><a href="/wallet">Wallet X-ray</a><a href="/stats">Proof &amp; receipts</a></div>
   <p class="small">⚠️ Always check the official site before you act.</p>
 </footer>
 </div>
