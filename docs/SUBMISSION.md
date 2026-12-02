@@ -58,3 +58,12 @@ Tips: warm Render first (open /health); record phone + browser; show real hashes
 - **Weakest part?** Thin miner market: some claims stay 🟡, scam-wallet tags are missed, image forensics is off.
 - **Privacy?** Images are read locally (OCR); not sent to miners.
 - **Why Telegram?** Scams spread in chats; the group guard protects people where they are.
+
+## 6. Solana track: Wallet X-ray (deadline Dec 3, 23:59 UTC)
+- **What:** `/wallet` on the live site. Paste a Solana address (or connect Phantom/Solflare read-only) and get the total in USD plus the top 3 findings in plain words: fake/spam tokens, token approvals (SPL delegates), concentration, money drained within seconds.
+- **Autonomous purchases:** the agent reads the wallet free from Solana RPC, then decides what to buy: SOL and token prices (`CRYPTO_PRICE_USD`), a SOL balance cross-check (`WALLET_BALANCE_CHECK_GENERAL`), and a sanctions screen (`SANCTIONS_SCREENING_MATCH_GENERAL`) only when funds were drained fast. Typical cost $0.02-$0.06 per wallet, capped by the usual per-check and daily limits; 24 h cache at $0.
+- **Receipts:** every purchase shows its `signal_hash` / `receipt_hash` on the result page (`/w/:id`).
+- **Telegraph Solana support (found by probing):** works: `CRYPTO_PRICE_USD`, `WALLET_BALANCE_CHECK_GENERAL` (some miners), `SANCTIONS_SCREENING_MATCH_GENERAL` (one miner). Does not work for Solana: `TOKEN_HOLDER_COUNT_GENERAL`, `TRANSACTION_RISK_GENERAL`, `FRAUD_RISK_GENERAL`, `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL`. Good feedback for the organisers: Solana miners are thin.
+- **Tested on 3 real wallets** (big, small, spam): see `docs/WALLET_TESTS.md`.
+- **Safety:** read-only (public address only, no signing, no keys). Payments are Sepolia testnet.
+

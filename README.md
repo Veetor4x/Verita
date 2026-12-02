@@ -89,6 +89,9 @@ In BotFather run `/setprivacy` → **Disable**, or the bot cannot see links post
 
 **Deploy:** one Render web service. Build `cd backend && npm ci --include=dev`, start `cd backend && npx tsx src/index.ts`, with the variables above. UptimeRobot pinging `/health` every 5 minutes keeps the free plan awake.
 
+## Wallet X-ray (Solana)
+`/wallet`: paste a Solana address (or tap Connect Phantom / Solflare: read-only Wallet Standard, only the public address). Free Solana RPC reads the SOL and SPL tokens; Telegraph miners are **bought** for prices (`CRYPTO_PRICE_USD`), a balance cross-check and a sanctions screen, all with receipts. The page shows the total in USD and the top 3 findings (🟢🟡🔴, one plain sentence each): fake or spam tokens, token approvals (delegates), concentration (>50% in one asset), and money drained within seconds. No LLM: deterministic rules. Results are in `docs/WALLET_TESTS.md`. Optional env: `SOLANA_RPC_URL`.
+
 ## Receipts and proof
 
 Every purchase is public and verifiable: see [docs/RECEIPTS.md](docs/RECEIPTS.md) (deposit transactions, one purchase per intent, ledger) and the live [/stats](https://verita-znay.onrender.com/stats) page (latest signal hashes, each linking to Telegraph's verify endpoint).

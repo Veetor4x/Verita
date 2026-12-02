@@ -129,3 +129,7 @@ Rule: if link check + bot aren't working by Nov 20, drop all NICE items and the 
 
 ## Nov 24 (later): landing page simplified
 Home page cut to hero, paste box (border beam + 3 example chips), 3-step "How it works" and a footer (Telegram · GitHub · Proof & receipts → /stats). Floating cards, bento grid, number ticker and hash marquee removed from `/`; the numbers and latest signal hashes stay on `/stats`.
+
+## Dec 2: Solana Wallet X-ray (deadline Dec 3)
+- ✅ `/wallet` + `/w/:id`, engine `engine/checks/wallet.ts`, rules `solana/findings.ts`, Connect via Wallet Standard, home-page link, 16 new tests, `docs/WALLET_TESTS.md`.
+
