@@ -10,6 +10,7 @@ const TITLES = {
   CLAIM: { SAFE: '🟢 Confirmed true', CAREFUL: '🟡 Unverified or mixed', SCAM: '🔴 Likely false' },
   PAYMENT: { SAFE: '🟢 Looks fine', CAREFUL: '🟡 Be careful', SCAM: '🔴 High risk' },
   REVIEW: { SAFE: '🟢 Reviews look good', CAREFUL: '🟡 Reputation unclear', SCAM: '🔴 Scam reports found' },
+  WALLET: { SAFE: '🟢 Wallet looks healthy', CAREFUL: '🟡 Wallet needs attention', SCAM: '🔴 Wallet has serious warnings' },
   IMAGE: { SAFE: '🟢 Nothing risky in this image', CAREFUL: '🟡 Be careful with this image', SCAM: '🔴 Risky content in this image' },
 } as const;
 export const titleOf = (r: Pick<CheckResult, 'kind' | 'verdict'> & { reasons?: string[] }) =>

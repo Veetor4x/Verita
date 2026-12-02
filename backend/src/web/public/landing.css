@@ -105,3 +105,8 @@ footer a { color: var(--fg); }
 
 footer .small { font-size: .8rem; margin: 6px 0 0; }
 h2 { text-align: center; margin-bottom: 20px; }
+
+/* link to Wallet X-ray under the hero buttons */
+.xray-link { margin: 18px 0 0; font-size: .95rem; }
+.xray-link a { color: #67e8f9; text-decoration: none; border-bottom: 1px dashed rgba(103,232,249,.5); }
+.xray-link span { color: var(--muted); }

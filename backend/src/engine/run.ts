@@ -7,6 +7,7 @@ import { checkLink } from './checks/link.js';
 import { checkClaim } from './checks/claim.js';
 import { checkAddress, checkTx } from './checks/payment.js';
 import { checkReviews } from './checks/reputation.js';
+import { checkWallet } from './checks/wallet.js';
 
 async function cached(kind: CheckKind, input: string, buyIt: () => Promise<CheckResult>): Promise<CheckResult> {
   const hit = await findCachedCheck(kind, input);
@@ -22,6 +23,9 @@ async function cached(kind: CheckKind, input: string, buyIt: () => Promise<Check
 }
 
 export const runLinkCheck = (url: string) => cached('LINK', url, () => checkLink(url));
+
+/** Solana wallet X-ray. Same cache as every other check (24h, $0 on a hit). */
+export const runWalletCheck = (address: string) => cached('WALLET', address, () => checkWallet(address));
 
 export function runCheck(item: Item): Promise<CheckResult> {
   switch (item.kind) {

@@ -6,7 +6,8 @@ import { migrate, getCheck, getStats } from './db/index.js';
 import { createBot } from './bot/index.js';
 import { resultPage, statsPage, landingPage } from './web/pages.js';
 import { makeCheckHandler } from './web/checkRoute.js';
-import { runCheck } from './engine/run.js';
+import { runCheck, runWalletCheck } from './engine/run.js';
+import { walletFormPage, walletResultPage, makeWalletHandler } from './web/wallet.js';
 import { serveHostedImage } from './web/imageRoute.js';
 
 process.on('unhandledRejection', (e) => console.error('unhandled:', (e as Error)?.message ?? e));
@@ -23,6 +24,14 @@ app.get('/health', (_req, res) => { res.json({ ok: true }); });
 // Home page: pitch, paste box, Add to Telegram, how it works.
 app.get('/', (_req, res) => { res.type('html').send(landingPage()); });
 app.post('/check', makeCheckHandler(runCheck));
+
+// Wallet X-ray (Solana): paste an address -> findings + receipts. Own pages, nothing above is touched.
+app.get('/wallet', (_req, res) => { res.type('html').send(walletFormPage()); });
+app.post('/wallet', makeWalletHandler(runWalletCheck));
+app.get('/w/:id', async (req, res) => {
+  const r = await getCheck(req.params.id).catch(() => null);
+  r?.kind === 'WALLET' && r.details.wallet ? res.type('html').send(walletResultPage(r)) : res.status(404).type('text').send('Not found');
+});
 
 // A checked image, hosted for about a minute so forensic miners can fetch it (see engine/imagehost.ts).
 app.get('/i/:name', serveHostedImage);
@@ -43,6 +52,7 @@ app.get('/stats', async (_req, res) => {
 
 app.get('/c/:id', async (req, res) => {
   const r = await getCheck(req.params.id).catch(() => null);
+  if (r?.kind === 'WALLET') { res.redirect(302, `/w/${r.id}`); return; }
   r ? res.type('html').send(resultPage(r)) : res.status(404).type('text').send('Not found');
 });
 

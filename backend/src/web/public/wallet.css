@@ -1,0 +1,20 @@
+/* Wallet X-ray: extra rules on top of landing.css (form page) and style.css (result page). */
+.sr { position: absolute; left: -999px; }
+.paste input { width: 100%; font: 500 1rem var(--mono, ui-monospace, monospace); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #f4f4f8; }
+.paste input:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+.connect { max-width: 720px; margin: 16px auto 0; text-align: center; }
+.connect .small { color: var(--muted, #a8a8bd); font-size: .85rem; margin: 0 0 8px; }
+.connect .ex img { width: 18px; height: 18px; border-radius: 4px; vertical-align: -4px; margin-right: 6px; }
+
+/* result page (style.css look) */
+.total { font-size: 1.1rem; margin: 0 0 12px; }
+.total b { font-size: 1.8rem; }
+.find { list-style: none; padding-left: 0; }
+.find li { margin: 10px 0; }
+.hold { margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 4px 16px 12px; }
+.hold table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.hold th { text-align: left; color: var(--muted); font-weight: 500; font-size: .75rem; padding: 6px 0; }
+.hold td { padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.hold .num { text-align: right; padding-left: 8px; white-space: nowrap; }
+.tag { font-size: .7rem; color: var(--careful); background: var(--careful-bg); padding: 1px 6px; border-radius: 99px; }
+.tg li, .tg code { word-break: normal; overflow-wrap: anywhere; }
