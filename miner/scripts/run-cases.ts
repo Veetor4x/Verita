@@ -35,7 +35,7 @@ for (const c of CASES) {
 }
 
 out.push('# Test results', '',
-  `Run on ${new Date().toISOString()} against a locally running miner, using real public RPCs (Solana mainnet, Ethereum, Base, Sepolia).`,
+  `Run on ${new Date().toISOString()} against the deployed miner (https://verita-solana-miner.onrender.com), using real public RPCs (Solana mainnet, Ethereum, Base, Sepolia).`,
   'Cases marked "Independent check" re-read the same fact with a raw JSON-RPC call to a separate node and compare (balances: within 1%, because balances move).', '',
   `**${pass} passed, ${fail} failed, ${CASES.length} total.**`, '',
   '| # | Intent | Case | HTTP | Time | Result |', '|---|---|---|---|---|---|', ...rows, '', '## Details', '', ...sections);
