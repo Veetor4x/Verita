@@ -1,0 +1,30 @@
+{
+  "name": "verita-solana-miner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Telegraph miner: WALLET_BALANCE_CHECK_GENERAL and ONCHAIN_TX_LOOKUP_GENERAL for Solana, Ethereum, Base and Sepolia. No LLM, no API keys.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "check": "tsx scripts/check-yaml.ts",
+    "test": "tsx --test test/*.test.ts",
+    "cases": "tsx scripts/run-cases.ts"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.0.0",
+    "viem": "^2.58.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.0.0",
+    "js-yaml": "^4.1.0",
+    "@types/js-yaml": "^4.0.9",
+    "tsx": "^4.23.15",
+    "typescript": "^5.6.0"
+  }
+}

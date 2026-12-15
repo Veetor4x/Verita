@@ -1,0 +1,41 @@
+// Ethereum, Base and Sepolia through free public RPCs (viem). Each chain tries several endpoints in order.
+import { createPublicClient, fallback, http, type PublicClient } from 'viem';
+import { mainnet, base, sepolia } from 'viem/chains';
+import type { Chain } from './chains.js';
+
+const list = (env: string | undefined, defaults: string[]) => [...(env ? env.split(',').map((s) => s.trim()).filter(Boolean) : []), ...defaults];
+
+const RPCS: Record<Exclude<Chain, 'solana'>, string[]> = {
+  ethereum: list(process.env.ETHEREUM_RPC_URL, ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com', 'https://cloudflare-eth.com']),
+  base: list(process.env.BASE_RPC_URL, ['https://base-rpc.publicnode.com', 'https://mainnet.base.org', 'https://base.llamarpc.com']),
+  sepolia: list(process.env.SEPOLIA_RPC_URL, ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.drpc.org']),
+};
+const VIEM_CHAIN = { ethereum: mainnet, base, sepolia } as const;
+
+const clients = new Map<string, PublicClient>();
+export function evmClient(chain: Exclude<Chain, 'solana'>): PublicClient {
+  let c = clients.get(chain);
+  if (!c) {
+    // 3.5s per endpoint, no retries inside an endpoint: the next endpoint is the retry.
+    c = createPublicClient({ chain: VIEM_CHAIN[chain], transport: fallback(RPCS[chain].map((u) => http(u, { timeout: 3_500, retryCount: 0 })), { retryCount: 0 }) }) as PublicClient;
+    clients.set(chain, c);
+  }
+  return c;
+}
+
+/** Well-known tokens by symbol. The contract's own symbol() is read on-chain and reported, so a wrong entry here would show up in the answer. */
+export const TOKENS: Record<Exclude<Chain, 'solana'>, Record<string, string>> = {
+  ethereum: {
+    USDC: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', USDT: '0xdAC17F958D2ee523a2206206994597C13D831ec7', DAI: '0x6B175474E89094C44Da98b954EedeAC495271d0F',
+    WETH: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', WBTC: '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599', LINK: '0x514910771AF9Ca656af840dff83E8264EcF986CA',
+    UNI: '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', STETH: '0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84',
+  },
+  base: {
+    USDC: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', WETH: '0x4200000000000000000000000000000000000006', DAI: '0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb',
+    USDBC: '0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA', CBBTC: '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf', CBETH: '0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22',
+  },
+  sepolia: {
+    USDC: '0xcc194e1a843B658526D0D5C431f670028582Ae17', // Telegraph test USDC
+    CIRCLEUSDC: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238', WETH: '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14',
+  },
+};
