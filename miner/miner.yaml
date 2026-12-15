@@ -1,0 +1,105 @@
+version: "1"
+kind: miner
+slug: verita-solana
+protocol: generic
+name: Verita Solana + EVM Wallet and Transaction Reader
+description: >-
+  Reads live blockchain state straight from free public RPC nodes, with no LLM and no
+  third-party API. Wallet balances (native coin, SPL tokens, ERC-20 tokens, ENS .eth names)
+  and transaction lookups on Solana, Ethereum, Base and Ethereum Sepolia.
+base_url: https://verita-solana-miner.onrender.com
+
+docs:
+  website: https://github.com/Veetor4x/Verita/tree/main/miner
+  documentation: https://github.com/Veetor4x/Verita/blob/main/miner/README.md
+  repository: https://github.com/Veetor4x/Verita
+
+errors:
+  message_path: message
+  code_path: error
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+endpoints:
+  - path: /balance
+    external_path: /balance
+    method: POST
+    description: >-
+      Current balance of one wallet address on Solana, Ethereum, Base or Ethereum Sepolia.
+      Returns the native coin (SOL or ETH) or one token (SPL or ERC-20, by symbol or by
+      contract/mint address), in whole units (never wei or lamports). Accepts ENS .eth names
+      on the EVM chains. Answers address, chain, balance, token_symbol and as_of.
+    intents: [WALLET_BALANCE_CHECK_GENERAL]
+    params:
+      body:
+        required:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Wallet address: a Solana base58 address, an EVM 0x address (40 hex characters), or an ENS name ending in .eth (EVM chains only)."
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain name. One of: solana, ethereum (or eth), base, sepolia (Ethereum Sepolia testnet). Case-insensitive. Chain ids 1, 8453 and 11155111 also work."
+        optional:
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Token symbol (for example USDC, USDT, DAI, WETH, JUP, BONK) or token contract / mint address. Leave empty or send the chain's coin (SOL, ETH) for the native balance."
+
+  - path: /tx
+    external_path: /tx
+    method: POST
+    description: >-
+      Looks up one transaction by hash (EVM, 0x + 64 hex characters) or signature (Solana,
+      base58) on Solana, Ethereum, Base or Ethereum Sepolia. Answers tx_hash, status
+      (confirmed, reverted, pending or not_found), from, to, block_number and value_eth
+      (the native coin value, in whole units; for Solana it is the SOL value, with
+      value_native and symbol alongside). If chain is missing it is detected from the format.
+    intents: [ONCHAIN_TX_LOOKUP_GENERAL]
+    params:
+      body:
+        required:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "Transaction id: 0x followed by 64 hex characters (EVM chains), or a base58 signature of 86 to 88 characters (Solana)."
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain of the transaction. One of: solana, ethereum (or eth), base, sepolia. Case-insensitive. May be left empty: the chain is then detected from the hash format."
+
+intent_mapping:
+  WALLET_BALANCE_CHECK_GENERAL:
+    endpoint: /balance
+    input:
+      address: { from: address, how: "Wallet address or ENS name, exactly as the user wrote it." }
+      chain: { from: chain, how: "Lower-case chain name: solana, ethereum, base or sepolia." }
+      token: { from: token, how: "Token symbol or contract/mint address; empty for the chain's native coin." }
+    output:
+      address: { path: address }
+      chain: { path: chain }
+      balance: { path: balance }
+      token_symbol: { path: token_symbol }
+      as_of: { path: as_of }
+  ONCHAIN_TX_LOOKUP_GENERAL:
+    endpoint: /tx
+    input:
+      tx_hash: { from: tx_hash, how: "Transaction hash or signature, exactly as the user wrote it." }
+      chain: { from: chain, how: "Lower-case chain name: solana, ethereum, base or sepolia." }
+    output:
+      tx_hash: { path: tx_hash }
+      status: { path: status }
+      from: { path: from }
+      to: { path: to }
+      block_number: { path: block_number }
+      value_eth: { path: value_eth }
+
+semantics:
+  signal_mapping:
+    label_field: status
+  supported_intents:
+    - WALLET_BALANCE_CHECK_GENERAL
+    - ONCHAIN_TX_LOOKUP_GENERAL
