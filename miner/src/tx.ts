@@ -39,6 +39,8 @@ async function evmTx(hash: string, chain: Exclude<Chain, 'solana'>): Promise<TxA
       explorer_url: EXPLORER[chain] + hash,
     };
   } catch (e) {
+    // Some free nodes answer a hash they have never seen with an "archive request needs a token" error: that means unknown to the node.
+    if (/archive requests/i.test((e as Error).message + String((e as { details?: string }).details ?? ''))) return notFound(hash, chain);
     throw upstream(`${chain} RPC failed: ${(e as Error).message.split('\n')[0].slice(0, 100)}`);
   }
 }
@@ -87,16 +89,16 @@ async function lookupTxRaw(hashRaw: string, chainRaw: unknown): Promise<TxAnswer
   if (isSol) return solanaTx(hashRaw);
   const hash = hashRaw.toLowerCase();
   const first = chain && chain !== 'solana' ? chain : null;
+  let firstFailed = false;
   if (first) {
-    const a = await evmTx(hash, first);
-    if (a.status !== 'not_found') return a;
+    try { const a = await evmTx(hash, first); if (a.status !== 'not_found') return a; } catch { firstFailed = true; } // an unreachable chain is not a reason to give up: the rest are searched below
   }
   const rest = EVM_CHAINS.filter((c) => c !== first);
   const results = await Promise.allSettled(rest.map((c) => evmTx(hash, c)));
   const found = results.flatMap((r) => (r.status === 'fulfilled' && r.value.status !== 'not_found' ? [r.value] : []));
   if (found.length) return { ...found[0], detected_chain: found[0].chain, ...(first && { asked_chain: first }) };
-  if (!first && results.every((r) => r.status === 'rejected')) throw upstream('Could not reach any EVM RPC to detect the chain.');
+  if ((!first || firstFailed) && results.every((r) => r.status === 'rejected')) throw upstream('Could not reach any EVM RPC to detect the chain.');
   // Not found anywhere we could look. Say which chains could not be reached, so "not found" is never claimed for them.
-  const unchecked = rest.filter((_, i) => results[i].status === 'rejected');
+  const unchecked = [...(firstFailed && first ? [first] : []), ...rest.filter((_, i) => results[i].status === 'rejected')];
   return notFound(hash, first ?? 'unknown', { checked_chains: EVM_CHAINS.filter((c) => !unchecked.includes(c)), ...(unchecked.length && { unchecked_chains: unchecked }) });
 }

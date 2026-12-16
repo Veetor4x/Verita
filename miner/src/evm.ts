@@ -11,7 +11,7 @@ const RPCS: Record<Exclude<Chain, 'solana'>, string[]> = {
   sepolia: list(process.env.SEPOLIA_RPC_URL, ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.drpc.org']),
   arbitrum: list(process.env.ARBITRUM_RPC_URL, ['https://arb1.arbitrum.io/rpc', 'https://arbitrum-one-rpc.publicnode.com']),
   optimism: list(process.env.OPTIMISM_RPC_URL, ['https://mainnet.optimism.io', 'https://optimism-rpc.publicnode.com']),
-  polygon: list(process.env.POLYGON_RPC_URL, ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com']),
+  polygon: list(process.env.POLYGON_RPC_URL, ['https://polygon.drpc.org', 'https://1rpc.io/matic', 'https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com']),
   bsc: list(process.env.BSC_RPC_URL, ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.binance.org']),
 };
 const VIEM_CHAIN = { ethereum: mainnet, base, sepolia, arbitrum, optimism, polygon, bsc } as const;
