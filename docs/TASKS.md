@@ -133,3 +133,10 @@ Home page cut to hero, paste box (border beam + 3 example chips), 3-step "How it
 ## Dec 2: Solana Wallet X-ray (deadline Dec 3)
 - ✅ `/wallet` + `/w/:id`, engine `engine/checks/wallet.ts`, rules `solana/findings.ts`, Connect via Wallet Standard, home-page link, 16 new tests, `docs/WALLET_TESTS.md`.
 
+
+## Dec 16: Bot responsiveness (only `backend/src/bot` changed)
+- ✅ Typing chat action at once and every 4 s until the check ends (DM, group, image).
+- ✅ Placeholder "🔍 Checking… this takes a few seconds" (a reply to the link in groups) is edited into the verdict, keeping More details / Read sources. If the edit fails: verdict sent as a new message, placeholder deleted.
+- ✅ "🔍 Checking more sources…" when a Round 2 purchase starts; "Still checking, almost done…" after 45 s; errors turn the placeholder into "Could not check this, try again."
+- Note: the engine has no progress hook, so Round 2 is detected by polling `purchases` (round = 2) every 2.5 s (`bot/progress.ts`). With two checks at once the note can appear slightly early. Cosmetic only.
+- Tests: `bot/progress.test.ts` (DM + group, fake Telegram). Not tried in a real Telegram chat from here.

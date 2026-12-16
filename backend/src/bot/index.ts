@@ -5,6 +5,7 @@
 //    when someone replies to the message with /check (or /reviews), or sends a photo with that caption.
 //    Normal chat and normal photos are never auto-checked.
 //  - ONE message per check: a short "Checking…" note that is edited into the answer (see simple.ts for the wording).
+//    While it runs: "typing" every 4 s, "Checking more sources…" if Round 2 starts, "Still checking…" after 45 s (progress.ts).
 //    An image gets ONE combined reply, worst result first.
 import { Bot, InlineKeyboard, type BotConfig, type Context } from 'grammy';
 import type { Message } from 'grammy/types';
@@ -20,6 +21,9 @@ import { linkLabel } from './format.js';
 import { imageReply, simpleReply, type LookalikeHit, type View } from './simple.js';
 import { downloadTelegramFile, safeError } from './telegramFile.js';
 import { config } from '../config.js';
+import { CHECKING, READING_IMAGE, COULD_NOT, roundTwoSeen, startProgress } from './progress.js';
+
+export { CHECKING, READING_IMAGE };
 
 const WELCOME = [
   'Hi! I check if something is safe before you act on it.',
@@ -29,9 +33,7 @@ const WELCOME = [
 ].join('\n');
 
 export const VIDEO_SOON = 'Video checks are coming soon. Send a screenshot instead.';
-export const CHECKING = '🔎 Checking, one moment…';
-export const READING_IMAGE = '🔎 Reading your picture, one moment…';
-const SORRY = 'Sorry, I could not check that. Please try again.';
+const SORRY = COULD_NOT;
 
 // Simple per-user rate limit: 20 checks / minute.
 const hits = new Map<number, number[]>();
@@ -59,7 +61,8 @@ export type ImageDeps = {
   analyse: (buf: Buffer, caption: string) => Promise<{ summary: CheckResult; items: CheckResult[] }>;
   save: (r: CheckResult) => Promise<void>;
 };
-export type BotDeps = { images?: ImageDeps; lookalike?: LookalikeDeps; loadCheck?: (id: string) => Promise<CheckResult | null>; usage?: (u: UsageEvent) => Promise<void> };
+/** round2: has a Round 2 purchase started? (tests pass a fake; the default asks the database). */
+export type BotDeps = { round2?: (elapsedMs: number) => Promise<boolean>; progress?: { typingMs?: number; pollMs?: number; slowMs?: number }; images?: ImageDeps; lookalike?: LookalikeDeps; loadCheck?: (id: string) => Promise<CheckResult | null>; usage?: (u: UsageEvent) => Promise<void> };
 
 // ---- what media does a message carry? ----
 type Media = { kind: 'image'; fileId: string } | { kind: 'video' };
@@ -114,14 +117,42 @@ export function createBot(token: string, run: Runner = runCheck, botConfig?: Bot
     save: saveCheck,
   };
 
-  /** Turn the "Checking…" note into the answer (one message). If editing fails, send the answer instead. */
+  /** Turn the "Checking…" note into the answer (one message). If editing fails, send the answer as a new message and delete the note. */
   async function finish(ctx: Context, noteId: number | undefined, text: string, view?: View, to?: number) {
     const markup = view ? keyboardFor(view) : undefined;
     const opts = { ...(markup ? { reply_markup: markup } : {}), link_preview_options: { is_disabled: true } };
     if (noteId !== undefined && ctx.chat) {
       try { await ctx.api.editMessageText(ctx.chat.id, noteId, text, opts); return; } catch { /* fall through and send it */ }
     }
-    await ctx.reply(text, { ...opts, ...(to ? replyTo(to) : {}) } as any).catch(() => {});
+    const sent = await ctx.reply(text, { ...opts, ...(to ? replyTo(to) : {}) } as any).then(() => true, () => false);
+    // Only remove the note once the answer is out, so the chat is never left with nothing.
+    if (sent && noteId !== undefined && ctx.chat) await ctx.api.deleteMessage(ctx.chat.id, noteId).catch(() => {});
+  }
+
+  /**
+   * Run `work` with the "alive" signals: typing now and every 4 s, a placeholder note (a reply to the message that asked),
+   * and status edits (Round 2 / slow). The note is edited into the answer by finish(), or into a short error.
+   * Nothing is ever left hanging: success and error both end with the note turned into a final message.
+   */
+  async function withNote<T>(ctx: Context, to: number, noteText: string, work: () => Promise<T>, done: (result: T, noteId: number | undefined) => Promise<void>, errorText: (e: unknown) => string) {
+    let noteId: number | undefined;
+    const chatId = ctx.chat?.id;
+    const prog = chatId === undefined ? null : startProgress({
+      typing: () => ctx.api.sendChatAction(chatId, 'typing'),
+      edit: async (text) => { if (noteId !== undefined) await ctx.api.editMessageText(chatId, noteId, text); },
+      round2: deps.round2 ?? roundTwoSeen,
+      ...deps.progress,
+    });
+    const notePromise = ctx.reply(noteText, replyTo(to)).then((m) => { noteId = m.message_id; }, () => {});
+    let result: T;
+    try { result = await work(); } catch (e) {
+      console.error('check failed:', safeError(e, token));
+      await notePromise; await prog?.stop();
+      await finish(ctx, noteId, errorText(e), undefined, to);
+      return;
+    }
+    await notePromise; await prog?.stop();
+    await done(result, noteId);
   }
 
   /** Is this payment result a look-alike of an address seen earlier in this chat? (address poisoning) */
@@ -151,17 +182,15 @@ export function createBot(token: string, run: Runner = runCheck, botConfig?: Bot
   async function answer(ctx: Context, items: Item[], to: number) {
     if (ctx.from && limited(ctx.from.id)) { await ctx.reply('Slow down a little, try again in a minute.'); return; }
     for (const item of items) {
-      const note = await ctx.reply(CHECKING, replyTo(to)).catch(() => null);
-      try {
+      await withNote(ctx, to, CHECKING, async () => {
         const r = await run(item);
         const { hit } = await lookalikeFor(ctx, [r]);
-        await finish(ctx, note?.message_id, ...viewText(simpleReply(r, { lookalike: hit, showName: items.length > 1 })), to);
+        return { r, hit };
+      }, async ({ r, hit }, noteId) => {
+        await finish(ctx, noteId, ...viewText(simpleReply(r, { lookalike: hit, showName: items.length > 1 })), to);
         await remember(ctx, [r]);
         await noteUsage(ctx, r.id);
-      } catch (e) {
-        console.error('check failed:', safeError(e, token));
-        await finish(ctx, note?.message_id, SORRY, undefined, to);
-      }
+      }, () => SORRY);
     }
   }
   const viewText = (v: View): [string, View] => [v.text, v];
@@ -169,19 +198,17 @@ export function createBot(token: string, run: Runner = runCheck, botConfig?: Bot
   /** Download, read and check one image: ONE combined reply, worst result first. */
   async function handleImage(ctx: Context, fileId: string, caption: string, to: number) {
     if (ctx.from && limited(ctx.from.id)) { await ctx.reply('Slow down a little, try again in a minute.'); return; }
-    const note = await ctx.reply(READING_IMAGE, replyTo(to)).catch(() => null);
-    try {
+    await withNote(ctx, to, READING_IMAGE, async () => {
       const buf = await images.download(fileId);
       const { summary, items } = await images.analyse(buf, caption);
       await images.save(summary);
       const { hit } = await lookalikeFor(ctx, items);
-      await finish(ctx, note?.message_id, ...viewText(imageReply(summary, items, { lookalike: hit })), to);
+      return { summary, items, hit };
+    }, async ({ summary, items, hit }, noteId) => {
+      await finish(ctx, noteId, ...viewText(imageReply(summary, items, { lookalike: hit })), to);
       await remember(ctx, items);
       await noteUsage(ctx, summary.id);
-    } catch (e) {
-      console.error('image check failed:', safeError(e, token)); // never log a message that could contain the token
-      await finish(ctx, note?.message_id, e instanceof ImageError ? e.message : SORRY, undefined, to);
-    }
+    }, (e) => (e instanceof ImageError ? e.message : SORRY)); // safeError() keeps the bot token out of the log
   }
 
   bot.command(['start', 'help'], (ctx) => ctx.reply(WELCOME));
