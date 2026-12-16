@@ -1,6 +1,6 @@
 // Ethereum, Base and Sepolia through free public RPCs (viem). Each chain tries several endpoints in order.
 import { createPublicClient, fallback, http, type PublicClient } from 'viem';
-import { mainnet, base, sepolia } from 'viem/chains';
+import { mainnet, base, sepolia, arbitrum, optimism, polygon, bsc } from 'viem/chains';
 import type { Chain } from './chains.js';
 
 const list = (env: string | undefined, defaults: string[]) => [...(env ? env.split(',').map((s) => s.trim()).filter(Boolean) : []), ...defaults];
@@ -9,8 +9,12 @@ const RPCS: Record<Exclude<Chain, 'solana'>, string[]> = {
   ethereum: list(process.env.ETHEREUM_RPC_URL, ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com', 'https://cloudflare-eth.com']),
   base: list(process.env.BASE_RPC_URL, ['https://base-rpc.publicnode.com', 'https://mainnet.base.org', 'https://base.llamarpc.com']),
   sepolia: list(process.env.SEPOLIA_RPC_URL, ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.drpc.org']),
+  arbitrum: list(process.env.ARBITRUM_RPC_URL, ['https://arb1.arbitrum.io/rpc', 'https://arbitrum-one-rpc.publicnode.com']),
+  optimism: list(process.env.OPTIMISM_RPC_URL, ['https://mainnet.optimism.io', 'https://optimism-rpc.publicnode.com']),
+  polygon: list(process.env.POLYGON_RPC_URL, ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com']),
+  bsc: list(process.env.BSC_RPC_URL, ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed.binance.org']),
 };
-const VIEM_CHAIN = { ethereum: mainnet, base, sepolia } as const;
+const VIEM_CHAIN = { ethereum: mainnet, base, sepolia, arbitrum, optimism, polygon, bsc } as const;
 
 const clients = new Map<string, PublicClient>();
 export function evmClient(chain: Exclude<Chain, 'solana'>): PublicClient {
@@ -38,4 +42,8 @@ export const TOKENS: Record<Exclude<Chain, 'solana'>, Record<string, string>> = 
     USDC: '0xcc194e1a843B658526D0D5C431f670028582Ae17', // Telegraph test USDC
     CIRCLEUSDC: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238', WETH: '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14',
   },
+  arbitrum: { USDC: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', USDT: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9', WETH: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1' },
+  optimism: { USDC: '0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85', USDT: '0x94b008aA00579c1307B0EF2c499aD98a8ce58e58', WETH: '0x4200000000000000000000000000000000000006' },
+  polygon: { USDC: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', USDT: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F', WETH: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619' },
+  bsc: { USDC: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', USDT: '0x55d398326f99059fF775485246999027B3197955', WBNB: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c' },
 };
