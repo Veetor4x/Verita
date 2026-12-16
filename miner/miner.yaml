@@ -6,7 +6,8 @@ name: Verita Solana + EVM Wallet and Transaction Reader
 description: >-
   Reads live blockchain state straight from free public RPC nodes, with no LLM and no
   third-party API. Wallet balances (native coin, SPL tokens, ERC-20 tokens, ENS .eth names)
-  and transaction lookups on Solana, Ethereum, Base and Ethereum Sepolia.
+  and transaction lookups on Solana, Ethereum, Base, Ethereum Sepolia, Arbitrum, Optimism,
+  Polygon and BNB Chain (bsc).
 base_url: https://verita-solana-miner.onrender.com
 
 docs:
@@ -27,8 +28,8 @@ endpoints:
     external_path: /balance
     method: POST
     description: >-
-      Current balance of one wallet address on Solana, Ethereum, Base or Ethereum Sepolia.
-      Returns the native coin (SOL or ETH) or one token (SPL or ERC-20, by symbol or by
+      Current balance of one wallet address on Solana, Ethereum, Base, Ethereum Sepolia, Arbitrum, Optimism, Polygon or BNB Chain.
+      Returns the native coin (SOL, ETH, POL or BNB) or one token (SPL or ERC-20, by symbol or by
       contract/mint address), in whole units (never wei or lamports). Accepts ENS .eth names
       on the EVM chains. Answers address, chain, balance, token_symbol and as_of.
     intents: [WALLET_BALANCE_CHECK_GENERAL]
@@ -42,19 +43,19 @@ endpoints:
           - name: chain
             type: string
             intents: ["*"]
-            description: "Chain name. One of: solana, ethereum (or eth), base, sepolia (Ethereum Sepolia testnet). Case-insensitive. Chain ids 1, 8453 and 11155111 also work."
+            description: "Chain name. One of: solana, ethereum (or eth), base, sepolia (Ethereum Sepolia testnet), arbitrum, optimism, polygon, bsc (BNB Chain). Case-insensitive. Chain ids 1, 8453, 11155111, 42161, 10, 137 and 56 also work."
         optional:
           - name: token
             type: string
             intents: ["*"]
-            description: "Token symbol (for example USDC, USDT, DAI, WETH, JUP, BONK) or token contract / mint address. Leave empty or send the chain's coin (SOL, ETH) for the native balance."
+            description: "Token symbol (for example USDC, USDT, DAI, WETH, LINK, WBTC, JUP, BONK) or token contract / mint address. Leave empty or send the chain's coin (SOL, ETH) for the native balance."
 
   - path: /tx
     external_path: /tx
     method: POST
     description: >-
       Looks up one transaction by hash (EVM, 0x + 64 hex characters) or signature (Solana,
-      base58) on Solana, Ethereum, Base or Ethereum Sepolia. Answers tx_hash, status
+      base58) on Solana, Ethereum, Base, Ethereum Sepolia, Arbitrum, Optimism, Polygon or BNB Chain. Answers tx_hash, status
       (confirmed, reverted, pending or not_found), from, to, block_number and value_eth
       (the native coin value, in whole units; for Solana it is the SOL value, with
       value_native and symbol alongside). If chain is missing it is detected from the format.
@@ -69,14 +70,14 @@ endpoints:
           - name: chain
             type: string
             intents: ["*"]
-            description: "Chain of the transaction. One of: solana, ethereum (or eth), base, sepolia. Case-insensitive. May be left empty: the chain is then detected from the hash format."
+            description: "Chain of the transaction. One of: solana, ethereum (or eth), base, sepolia, arbitrum, optimism, polygon, bsc (BNB Chain). Case-insensitive. May be left empty: the chain is then found by searching all chains."
 
 intent_mapping:
   WALLET_BALANCE_CHECK_GENERAL:
     endpoint: /balance
     input:
       address: { from: address, how: "Wallet address or ENS name, exactly as the user wrote it." }
-      chain: { from: chain, how: "Lower-case chain name: solana, ethereum, base or sepolia." }
+      chain: { from: chain, how: "Lower-case chain name: solana, ethereum, base, sepolia, arbitrum, optimism, polygon or bsc. Keep the chain the user named; use bsc for BNB Chain." }
       token: { from: token, how: "Token symbol or contract/mint address; empty for the chain's native coin." }
     output:
       address: { path: address }
@@ -88,7 +89,7 @@ intent_mapping:
     endpoint: /tx
     input:
       tx_hash: { from: tx_hash, how: "Transaction hash or signature, exactly as the user wrote it." }
-      chain: { from: chain, how: "Lower-case chain name: solana, ethereum, base or sepolia." }
+      chain: { from: chain, how: "Lower-case chain name: solana, ethereum, base, sepolia, arbitrum, optimism, polygon or bsc. Keep the chain the user named; use bsc for BNB Chain." }
     output:
       tx_hash: { path: tx_hash }
       status: { path: status }
