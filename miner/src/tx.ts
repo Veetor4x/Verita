@@ -1,7 +1,7 @@
 // ONCHAIN_TX_LOOKUP_GENERAL: tx hash / signature (+ optional chain) -> status, from, to, block, value.
 import { formatEther, TransactionNotFoundError, TransactionReceiptNotFoundError } from 'viem';
 import { EXPLORER, NATIVE, parseChain, type Chain } from './chains.js';
-import { bad, upstream } from './errors.js';
+import { bad, upstream, unsupported } from './errors.js';
 import { evmClient } from './evm.js';
 import { isSolanaSignature, parseSolanaTx } from './solana/tx.js';
 import { getSignatureStatus, getTransaction } from './solana/read.js';
@@ -49,7 +49,11 @@ async function solanaTx(sig: string): Promise<TxAnswer> {
     const st = await getSignatureStatus(sig);
     return st ? { ...notFound(sig, 'solana'), status: 'pending', symbol: 'SOL' } : notFound(sig, 'solana', { symbol: 'SOL' });
   }
-  return { ...parseSolanaTx(sig, tx), explorer_url: EXPLORER.solana + sig };
+  try {
+    return { ...parseSolanaTx(sig, tx), explorer_url: EXPLORER.solana + sig };
+  } catch {
+    throw unsupported('unsupported_transaction_version', 'This Solana transaction has a shape this miner cannot read yet. Check it on a block explorer.');
+  }
 }
 
 export async function lookupTx(hashRaw: string, chainRaw: unknown): Promise<TxAnswer> {

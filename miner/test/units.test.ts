@@ -35,3 +35,25 @@ test('metaplex metadata is parsed', () => {
   const data = Buffer.concat([Buffer.alloc(65), s('Cool Token'), s('COOL'), s('https://x')]);
   assert.deepEqual(parseMetadata(data.toString('base64')), { name: 'Cool Token', symbol: 'COOL' });
 });
+
+test('solana versioned transaction the RPC refuses gives a clean 422, never a 5xx', async () => {
+  const { getTransaction } = await import('../src/solana/read.js');
+  const { HttpError } = await import('../src/errors.js');
+  const realFetch = globalThis.fetch;
+  const seen: number[] = [];
+  const answer = (failAll: boolean) => async (_u: any, init: any) => {
+    const v = JSON.parse(init.body).params[1].maxSupportedTransactionVersion;
+    seen.push(v);
+    const err = { code: -32015, message: `Transaction version (1) is not supported by the requesting client. Please try the request again with the following configuration parameter: "maxSupportedTransactionVersion": ${v + 1}` };
+    const body = failAll || v < 1 ? { jsonrpc: '2.0', id: 1, error: err } : { jsonrpc: '2.0', id: 1, result: { slot: 7 } };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  try {
+    globalThis.fetch = answer(true) as any;
+    await assert.rejects(getTransaction('s'), (e: any) => e instanceof HttpError && e.status === 422 && e.code === 'unsupported_transaction_version');
+    seen.length = 0;
+    globalThis.fetch = answer(false) as any;           // version 0 refused, version 1 accepted: retried and answered
+    assert.deepEqual(await getTransaction('s'), { slot: 7 });
+    assert.ok(seen.includes(0) && seen.includes(1));
+  } finally { globalThis.fetch = realFetch; }
+});

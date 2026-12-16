@@ -2,6 +2,7 @@
 import { solRpc } from './rpc.js';
 import { metadataAddress } from './base58.js';
 import { knownByMint } from './known.js';
+import { HttpError, unsupported } from '../errors.js';
 
 export async function getSol(address: string): Promise<number> {
   const r = await solRpc<{ value: number }>('getBalance', [address, { commitment: 'confirmed' }]);
@@ -44,8 +45,21 @@ export async function symbolForMint(mint: string): Promise<string> {
   return `${mint.slice(0, 4)}…${mint.slice(-4)}`;
 }
 
-export const getTransaction = (sig: string) =>
-  solRpc<any>('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }], 5_000);
+const isVersionError = (m: string) => /version/i.test(m) && /not supported|unsupported/i.test(m);
+
+/** Read a transaction. Newer "versioned" transactions can be rejected by the RPC if we do not say we support them:
+ *  retry once allowing version 1, and if the RPC still refuses, answer with a clean 422 (never a 5xx). */
+export async function getTransaction(sig: string): Promise<any> {
+  const ask = (v: number) => solRpc<any>('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: v, commitment: 'confirmed' }], 5_000);
+  const refuse = () => unsupported('unsupported_transaction_version', 'This Solana transaction uses a newer transaction version that this miner cannot read yet. Check it on a block explorer.');
+  try { return await ask(0); } catch (e) {
+    if (!(e instanceof HttpError) || !isVersionError(e.message)) throw e;
+  }
+  try { return await ask(1); } catch (e) {
+    if (e instanceof HttpError && isVersionError(e.message)) throw refuse();
+    throw e;
+  }
+}
 
 export const getSignatureStatus = async (sig: string) =>
   (await solRpc<{ value: any[] }>('getSignatureStatuses', [[sig], { searchTransactionHistory: true }])).value[0] ?? null;
