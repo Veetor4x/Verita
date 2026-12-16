@@ -308,7 +308,7 @@ test('IMAGE: problems give a plain message and never mention a URL or the bot to
   const { replies } = await drive(photoMsg(), 'private', { deps: leaky.deps });
   assert.equal(replies.length, 1);
   assert.ok(!/123:TEST|api\.telegram\.org|file\/bot/.test(replies[0]), replies[0]);
-  assert.equal(replies[0], 'Sorry, I could not check that. Please try again.');
+  assert.equal(replies[0], 'Could not check this, try again.');
 });
 test('safeError strips the token from anything that gets logged', () => {
   const token = '123456:ABC-secret';
