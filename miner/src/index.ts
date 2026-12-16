@@ -19,7 +19,7 @@ app.set('trust proxy', 1); // Render sits behind a proxy: use the real client IP
 app.disable('x-powered-by');
 app.use(express.json({ limit: '4kb' }));
 
-// Log method, path, status and time. Never the body, never headers.
+// Log method, path, status and time. Never headers. Question fields (address, chain, token / tx hash) are logged separately as "Q ..." lines.
 app.use((req, res, next) => {
   const t = Date.now();
   res.on('finish', () => { if (req.path !== '/health') console.log(`${req.method} ${req.path} ${res.statusCode} ${Date.now() - t}ms`); });
@@ -36,6 +36,8 @@ const limiter = rateLimit({
   handler: (_req, res) => { res.status(429).json({ error: 'rate_limited', message: 'Too many requests. Slow down.' }); },
 });
 
+const logQuestion = (kind: string, q: Record<string, string | undefined>) => console.log(`Q ${kind} ${JSON.stringify(q).slice(0, 300)}`);
+
 /** Wrap a handler: deadline, and any HttpError becomes a clean JSON 4xx/5xx. */
 const route = (fn: (body: unknown) => Promise<object>) => async (req: Request, res: Response, next: NextFunction) => {
   try { res.json(await withDeadline(fn(req.body), DEADLINE_MS)); } catch (e) { next(e); }
@@ -43,12 +45,18 @@ const route = (fn: (body: unknown) => Promise<object>) => async (req: Request, r
 
 app.post('/balance', limiter, route(async (b) => {
   const address = field(b, ['address', 'wallet', 'account', 'owner'], { required: true })!;
-  return walletBalance(address, field(b, ['chain', 'network', 'blockchain']), field(b, ['token', 'token_symbol', 'symbol', 'asset', 'token_address']));
+  const chain = field(b, ['chain', 'network', 'blockchain']), token = field(b, ['token', 'token_symbol', 'symbol', 'asset', 'token_address']);
+  logQuestion('balance', { address, chain, token }); // public question fields only, so a failed grading can be understood afterwards
+  const a = await walletBalance(address, chain, token);
+  console.log(`A balance ${a.chain} ${a.token_symbol} ${a.balance}`);
+  return a;
 }));
 
 app.post('/tx', limiter, route(async (b) => {
   const hash = field(b, ['tx_hash', 'hash', 'txhash', 'signature', 'tx', 'txid', 'transaction'], { required: true })!;
-  return lookupTx(hash, field(b, ['chain', 'network', 'blockchain']));
+  const chain = field(b, ['chain', 'network', 'blockchain']);
+  logQuestion('tx', { tx_hash: hash, chain });
+  return lookupTx(hash, chain);
 }));
 
 app.use((_req, res) => { res.status(404).json({ error: 'not_found', message: 'Use POST /balance, POST /tx, GET /health or GET /miner.yaml.' }); });

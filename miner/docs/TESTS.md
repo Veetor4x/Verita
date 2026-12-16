@@ -1,49 +1,49 @@
 # Test results
 
-Run on 2026-12-16T07:30:45.470Z against the deployed miner (https://verita-solana-miner.onrender.com), using real public RPCs (Solana mainnet, Ethereum, Base, Sepolia).
+Run on 2026-12-16T11:15:32.866Z against the deployed miner (https://verita-solana-miner.onrender.com), using real public RPCs (Solana mainnet, Ethereum, Base, Sepolia).
 Cases marked "Independent check" re-read the same fact with a raw JSON-RPC call to a separate node and compare (balances: within 1%, because balances move).
 
 **38 passed, 0 failed, 38 total.**
 
 | # | Intent | Case | HTTP | Time | Result |
 |---|---|---|---|---|---|
-| B1 | balance | Docs example: balance of vitalik.eth on ethereum | 200 | 145 ms | ✅ |
-| B2 | balance | ENS + ERC-20 by symbol, chain written "Ethereum Mainnet" | 200 | 196 ms | ✅ |
-| B3 | balance | Chain alias "eth", lower-case 0x address, token = native word | 200 | 61 ms | ✅ |
-| B4 | balance | Solana native SOL balance | 200 | 257 ms | ✅ |
-| B5 | balance | Solana SPL token by symbol (USDC) | 200 | 342 ms | ✅ |
-| B6 | balance | Solana SPL token by mint address (USDT) | 200 | 60 ms | ✅ |
-| B7 | balance | Solana: chain missing, address is base58 → Solana detected | 200 | 49 ms | ✅ |
-| B8 | balance | Base native ETH | 200 | 355 ms | ✅ |
-| B9 | balance | Base ERC-20 by symbol (USDC) | 200 | 394 ms | ✅ |
-| B10 | balance | Sepolia native ETH ("Ethereum Sepolia") | 200 | 373 ms | ✅ |
-| B11 | balance | Sepolia test USDC by contract address (Telegraph bond pool) | 200 | 416 ms | ✅ |
-| B12 | balance | Failure: not an address | 400 | 2 ms | ✅ |
-| B13 | balance | Failure: Solana address on an EVM chain | 400 | 2 ms | ✅ |
+| B1 | balance | Docs example: balance of vitalik.eth on ethereum | 200 | 122 ms | ✅ |
+| B2 | balance | ENS + ERC-20 by symbol, chain written "Ethereum Mainnet" | 200 | 371 ms | ✅ |
+| B3 | balance | Chain alias "eth", lower-case 0x address, token = native word | 200 | 54 ms | ✅ |
+| B4 | balance | Solana native SOL balance | 200 | 45 ms | ✅ |
+| B5 | balance | Solana SPL token by symbol (USDC) | 200 | 72 ms | ✅ |
+| B6 | balance | Solana SPL token by mint address (USDT) | 200 | 66 ms | ✅ |
+| B7 | balance | Solana: chain missing, address is base58 → Solana detected | 200 | 51 ms | ✅ |
+| B8 | balance | Base native ETH | 200 | 324 ms | ✅ |
+| B9 | balance | Base ERC-20 by symbol (USDC) | 200 | 386 ms | ✅ |
+| B10 | balance | Sepolia native ETH ("Ethereum Sepolia") | 200 | 368 ms | ✅ |
+| B11 | balance | Sepolia test USDC by contract address (Telegraph bond pool) | 200 | 567 ms | ✅ |
+| B12 | balance | Failure: not an address | 400 | 3 ms | ✅ |
+| B13 | balance | Failure: Solana address on an EVM chain | 400 | 3 ms | ✅ |
 | B14 | balance | Failure: unsupported chain (avalanche) | 422 | 1 ms | ✅ |
-| B15 | balance | Failure: unknown token symbol | 422 | 1 ms | ✅ |
-| B16 | balance | Failure: ENS name that does not exist | 422 | 51 ms | ✅ |
-| B17 | balance | Failure: token address that is not a token (a wallet) | 422 | 54 ms | ✅ |
+| B15 | balance | Failure: unknown token symbol | 422 | 2 ms | ✅ |
+| B16 | balance | Failure: ENS name that does not exist | 422 | 75 ms | ✅ |
+| B17 | balance | Failure: token address that is not a token (a wallet) | 422 | 58 ms | ✅ |
 | B18 | balance | Failure: address missing | 400 | 2 ms | ✅ |
 | B19 | balance | Failure: body is not valid JSON | 400 | 2 ms | ✅ |
-| T1 | tx | Ethereum: contract call with value 0 (block 26638220) | 200 | 69 ms | ✅ |
-| T2 | tx | Ethereum: recent transfer with value | 200 | 55 ms | ✅ |
-| T3 | tx | Ethereum: reverted transaction | 200 | 90 ms | ✅ |
-| T4 | tx | Base transaction | 200 | 73 ms | ✅ |
-| T5 | tx | Sepolia transaction ("Ethereum Sepolia") | 200 | 60 ms | ✅ |
-| T6 | tx | Sepolia contract creation: "to" is the new contract | 200 | 61 ms | ✅ |
-| T7 | tx | Solana: SOL transfer (value in value_eth, plus value_native + symbol) | 200 | 646 ms | ✅ |
-| T8 | tx | Solana: SPL token transfer | 200 | 526 ms | ✅ |
-| T9 | tx | Solana: failed transaction → reverted | 200 | 470 ms | ✅ |
-| T10 | tx | Chain missing, base58 signature → Solana detected | 200 | 418 ms | ✅ |
-| T11 | tx | Chain missing, 0x hash → searched on ethereum, base and sepolia | 200 | 813 ms | ✅ |
-| T12 | tx | Chain left empty ("") and Sepolia hash | 200 | 385 ms | ✅ |
-| T13 | tx | Valid-looking EVM hash that does not exist → status not_found (200) | 200 | 200 ms | ✅ |
-| T14 | tx | Valid-looking Solana signature that does not exist → not_found (200) | 200 | 780 ms | ✅ |
-| T15 | tx | Failure: malformed hash | 400 | 1 ms | ✅ |
-| T16 | tx | Wrong chain (ethereum) for a Solana signature → the format wins, Solana answers | 200 | 104 ms | ✅ |
-| T17 | tx | Unknown chain name (bitcoin) for a real Ethereum hash → searched on all chains, found on ethereum | 200 | 148 ms | ✅ |
-| T19 | tx | Wrong chain asked (ethereum) for a Base hash → found on base, answer says so | 200 | 225 ms | ✅ |
+| T1 | tx | Ethereum: contract call with value 0 (block 26638220) | 200 | 70 ms | ✅ |
+| T2 | tx | Ethereum: recent transfer with value | 200 | 68 ms | ✅ |
+| T3 | tx | Ethereum: reverted transaction | 200 | 57 ms | ✅ |
+| T4 | tx | Base transaction | 200 | 60 ms | ✅ |
+| T5 | tx | Sepolia transaction ("Ethereum Sepolia") | 200 | 70 ms | ✅ |
+| T6 | tx | Sepolia contract creation: "to" is the new contract | 200 | 76 ms | ✅ |
+| T7 | tx | Solana: SOL transfer (value in value_eth, plus value_native + symbol) | 200 | 533 ms | ✅ |
+| T8 | tx | Solana: SPL token transfer | 200 | 295 ms | ✅ |
+| T9 | tx | Solana: failed transaction → reverted | 200 | 261 ms | ✅ |
+| T10 | tx | Chain missing, base58 signature → Solana detected | 200 | 275 ms | ✅ |
+| T11 | tx | Chain missing, 0x hash → searched on ethereum, base and sepolia | 200 | 794 ms | ✅ |
+| T12 | tx | Chain left empty ("") and Sepolia hash | 200 | 425 ms | ✅ |
+| T13 | tx | Valid-looking EVM hash that does not exist → status not_found (200) | 200 | 215 ms | ✅ |
+| T14 | tx | Valid-looking Solana signature that does not exist → not_found (200) | 200 | 407 ms | ✅ |
+| T15 | tx | Failure: malformed hash | 400 | 3 ms | ✅ |
+| T16 | tx | Wrong chain (ethereum) for a Solana signature → the format wins, Solana answers | 200 | 227 ms | ✅ |
+| T17 | tx | Unknown chain name (bitcoin) for a real Ethereum hash → searched on all chains, found on ethereum | 200 | 333 ms | ✅ |
+| T19 | tx | Wrong chain asked (ethereum) for a Base hash → found on base, answer says so | 200 | 435 ms | ✅ |
 | T18 | tx | Failure: tx_hash missing | 400 | 2 ms | ✅ |
 
 ## Details
@@ -54,20 +54,21 @@ Cases marked "Independent check" re-read the same fact with a raw JSON-RPC call 
 POST /balance
 {"address":"vitalik.eth","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 200, 145 ms
+Result: **✅ pass**, HTTP 200, 122 ms
 
 ```json
 {
   "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
   "chain": "ethereum",
-  "balance": 5.9585464110153525,
+  "balance": 5.958547127258313,
   "token_symbol": "ETH",
-  "as_of": "2026-12-16T07:30:33.368Z",
-  "resolved_from": "vitalik.eth"
+  "as_of": "2026-12-16T11:15:21.557Z",
+  "resolved_from": "vitalik.eth",
+  "summary": "vitalik.eth resolves to 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045. Address 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 on Ethereum: balance 5.958547127258313 ETH (native coin). Read from the chain at 2026-12-16T11:15:21.557Z."
 }
 ```
 
-Independent check: independent eth_getBalance = 5.9585464110153525 → MATCH
+Independent check: independent eth_getBalance = 5.958547127258313 → MATCH
 
 ### B2. ENS + ERC-20 by symbol, chain written "Ethereum Mainnet"
 
@@ -75,7 +76,7 @@ Independent check: independent eth_getBalance = 5.9585464110153525 → MATCH
 POST /balance
 {"address":"vitalik.eth","chain":"Ethereum Mainnet","token":"USDC"}
 ```
-Result: **✅ pass**, HTTP 200, 196 ms
+Result: **✅ pass**, HTTP 200, 371 ms
 
 ```json
 {
@@ -83,9 +84,10 @@ Result: **✅ pass**, HTTP 200, 196 ms
   "chain": "ethereum",
   "balance": 55.390364,
   "token_symbol": "USDC",
-  "as_of": "2026-12-16T07:30:33.744Z",
+  "as_of": "2026-12-16T11:15:22.260Z",
   "token_address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-  "resolved_from": "vitalik.eth"
+  "resolved_from": "vitalik.eth",
+  "summary": "vitalik.eth resolves to 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045. Address 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 on Ethereum: balance 55.390364 USDC. Read from the chain at 2026-12-16T11:15:22.260Z."
 }
 ```
 
@@ -97,19 +99,20 @@ Independent check: independent balanceOf = 55.390364 → MATCH
 POST /balance
 {"address":"0xd8da6bf26964af9d7eed9e03e53415d37aa96045","chain":"eth","token":"ETH"}
 ```
-Result: **✅ pass**, HTTP 200, 61 ms
+Result: **✅ pass**, HTTP 200, 54 ms
 
 ```json
 {
   "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
   "chain": "ethereum",
-  "balance": 5.9585464110153525,
+  "balance": 5.958547127258313,
   "token_symbol": "ETH",
-  "as_of": "2026-12-16T07:30:33.869Z"
+  "as_of": "2026-12-16T11:15:22.372Z",
+  "summary": "Address 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 on Ethereum: balance 5.958547127258313 ETH (native coin). Read from the chain at 2026-12-16T11:15:22.372Z."
 }
 ```
 
-Independent check: independent eth_getBalance = 5.9585464110153525 → MATCH
+Independent check: independent eth_getBalance = 5.958547127258313 → MATCH
 
 ### B4. Solana native SOL balance
 
@@ -117,19 +120,20 @@ Independent check: independent eth_getBalance = 5.9585464110153525 → MATCH
 POST /balance
 {"address":"H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS","chain":"solana"}
 ```
-Result: **✅ pass**, HTTP 200, 257 ms
+Result: **✅ pass**, HTTP 200, 45 ms
 
 ```json
 {
   "address": "H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS",
   "chain": "solana",
-  "balance": 25659.008573168,
+  "balance": 26290.180706611,
   "token_symbol": "SOL",
-  "as_of": "2026-12-16T07:30:34.203Z"
+  "as_of": "2026-12-16T11:15:22.479Z",
+  "summary": "Address H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS on Solana: balance 26290.180706611 SOL (native coin). Read from the chain at 2026-12-16T11:15:22.479Z."
 }
 ```
 
-Independent check: independent getBalance = 25659.008573168 → MATCH
+Independent check: independent getBalance = 26290.180706611 → MATCH
 
 ### B5. Solana SPL token by symbol (USDC)
 
@@ -137,16 +141,17 @@ Independent check: independent getBalance = 25659.008573168 → MATCH
 POST /balance
 {"address":"H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS","chain":"Solana","token":"USDC"}
 ```
-Result: **✅ pass**, HTTP 200, 342 ms
+Result: **✅ pass**, HTTP 200, 72 ms
 
 ```json
 {
   "address": "H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS",
   "chain": "solana",
-  "balance": 4438982.624316,
+  "balance": 1909877.142575,
   "token_symbol": "USDC",
-  "as_of": "2026-12-16T07:30:34.867Z",
-  "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+  "as_of": "2026-12-16T11:15:22.871Z",
+  "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "summary": "Address H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS on Solana: balance 1909877.142575 USDC. Read from the chain at 2026-12-16T11:15:22.871Z."
 }
 ```
 
@@ -158,7 +163,7 @@ Independent check: independent read failed: Indexed requests require a personal 
 POST /balance
 {"address":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM","chain":"sol","token":"Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"}
 ```
-Result: **✅ pass**, HTTP 200, 60 ms
+Result: **✅ pass**, HTTP 200, 66 ms
 
 ```json
 {
@@ -166,8 +171,9 @@ Result: **✅ pass**, HTTP 200, 60 ms
   "chain": "solana",
   "balance": 0,
   "token_symbol": "USDT",
-  "as_of": "2026-12-16T07:30:34.976Z",
-  "token_address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+  "as_of": "2026-12-16T11:15:22.988Z",
+  "token_address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+  "summary": "Address 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM on Solana: balance 0 USDT. Read from the chain at 2026-12-16T11:15:22.988Z."
 }
 ```
 
@@ -179,19 +185,20 @@ Independent check: independent read failed: Indexed requests require a personal 
 POST /balance
 {"address":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"}
 ```
-Result: **✅ pass**, HTTP 200, 49 ms
+Result: **✅ pass**, HTTP 200, 51 ms
 
 ```json
 {
   "address": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
   "chain": "solana",
-  "balance": 9000003.437030314,
+  "balance": 9000003.43702498,
   "token_symbol": "SOL",
-  "as_of": "2026-12-16T07:30:35.077Z"
+  "as_of": "2026-12-16T11:15:23.088Z",
+  "summary": "Address 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM on Solana: balance 9000003.43702498 SOL (native coin). Read from the chain at 2026-12-16T11:15:23.088Z."
 }
 ```
 
-Independent check: independent getBalance = 9000003.437030314 → MATCH
+Independent check: independent getBalance = 9000003.43702498 → MATCH
 
 ### B8. Base native ETH
 
@@ -199,19 +206,20 @@ Independent check: independent getBalance = 9000003.437030314 → MATCH
 POST /balance
 {"address":"0x4200000000000000000000000000000000000016","chain":"base"}
 ```
-Result: **✅ pass**, HTTP 200, 355 ms
+Result: **✅ pass**, HTTP 200, 324 ms
 
 ```json
 {
   "address": "0x4200000000000000000000000000000000000016",
   "chain": "base",
-  "balance": 441918.27033574047,
+  "balance": 446912.28542944684,
   "token_symbol": "ETH",
-  "as_of": "2026-12-16T07:30:35.489Z"
+  "as_of": "2026-12-16T11:15:23.492Z",
+  "summary": "Address 0x4200000000000000000000000000000000000016 on Base: balance 446912.28542944684 ETH (native coin). Read from the chain at 2026-12-16T11:15:23.492Z."
 }
 ```
 
-Independent check: independent eth_getBalance = 441918.27033574047 → MATCH
+Independent check: independent eth_getBalance = 446912.2854294468 → MATCH
 
 ### B9. Base ERC-20 by symbol (USDC)
 
@@ -219,7 +227,7 @@ Independent check: independent eth_getBalance = 441918.27033574047 → MATCH
 POST /balance
 {"address":"0x4200000000000000000000000000000000000016","chain":"base","token":"USDC"}
 ```
-Result: **✅ pass**, HTTP 200, 394 ms
+Result: **✅ pass**, HTTP 200, 386 ms
 
 ```json
 {
@@ -227,8 +235,9 @@ Result: **✅ pass**, HTTP 200, 394 ms
   "chain": "base",
   "balance": 0,
   "token_symbol": "USDC",
-  "as_of": "2026-12-16T07:30:36.182Z",
-  "token_address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+  "as_of": "2026-12-16T11:15:24.201Z",
+  "token_address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "summary": "Address 0x4200000000000000000000000000000000000016 on Base: balance 0 USDC. Read from the chain at 2026-12-16T11:15:24.201Z."
 }
 ```
 
@@ -240,19 +249,20 @@ Independent check: independent balanceOf = 0 → MATCH
 POST /balance
 {"address":"0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b","chain":"Ethereum Sepolia"}
 ```
-Result: **✅ pass**, HTTP 200, 373 ms
+Result: **✅ pass**, HTTP 200, 368 ms
 
 ```json
 {
   "address": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
   "chain": "sepolia",
-  "balance": 0.19987981294308643,
+  "balance": 0.19984995362726876,
   "token_symbol": "ETH",
-  "as_of": "2026-12-16T07:30:36.611Z"
+  "as_of": "2026-12-16T11:15:24.629Z",
+  "summary": "Address 0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b on Ethereum Sepolia: balance 0.19984995362726876 ETH (native coin). Read from the chain at 2026-12-16T11:15:24.629Z."
 }
 ```
 
-Independent check: independent eth_getBalance = 0.19987981294308643 → MATCH
+Independent check: independent eth_getBalance = 0.19984995362726876 → MATCH
 
 ### B11. Sepolia test USDC by contract address (Telegraph bond pool)
 
@@ -260,20 +270,21 @@ Independent check: independent eth_getBalance = 0.19987981294308643 → MATCH
 POST /balance
 {"address":"0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b","chain":"sepolia","token":"0xcc194e1a843B658526D0D5C431f670028582Ae17"}
 ```
-Result: **✅ pass**, HTTP 200, 416 ms
+Result: **✅ pass**, HTTP 200, 567 ms
 
 ```json
 {
   "address": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
   "chain": "sepolia",
-  "balance": 4252.162364,
+  "balance": 4252.512364,
   "token_symbol": "USDC",
-  "as_of": "2026-12-16T07:30:37.346Z",
-  "token_address": "0xcc194e1a843B658526D0D5C431f670028582Ae17"
+  "as_of": "2026-12-16T11:15:25.556Z",
+  "token_address": "0xcc194e1a843B658526D0D5C431f670028582Ae17",
+  "summary": "Address 0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b on Ethereum Sepolia: balance 4252.512364 USDC. Read from the chain at 2026-12-16T11:15:25.556Z."
 }
 ```
 
-Independent check: independent balanceOf = 4252.162364 → MATCH
+Independent check: independent balanceOf = 4252.512364 → MATCH
 
 ### B12. Failure: not an address
 
@@ -281,7 +292,7 @@ Independent check: independent balanceOf = 4252.162364 → MATCH
 POST /balance
 {"address":"not-an-address","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 400, 2 ms
+Result: **✅ pass**, HTTP 400, 3 ms
 
 ```json
 {
@@ -296,7 +307,7 @@ Result: **✅ pass**, HTTP 400, 2 ms
 POST /balance
 {"address":"H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS","chain":"base"}
 ```
-Result: **✅ pass**, HTTP 400, 2 ms
+Result: **✅ pass**, HTTP 400, 3 ms
 
 ```json
 {
@@ -326,7 +337,7 @@ Result: **✅ pass**, HTTP 422, 1 ms
 POST /balance
 {"address":"H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS","chain":"solana","token":"NOTATOKEN"}
 ```
-Result: **✅ pass**, HTTP 422, 1 ms
+Result: **✅ pass**, HTTP 422, 2 ms
 
 ```json
 {
@@ -341,7 +352,7 @@ Result: **✅ pass**, HTTP 422, 1 ms
 POST /balance
 {"address":"zzz-this-name-does-not-exist-91827.eth","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 422, 51 ms
+Result: **✅ pass**, HTTP 422, 75 ms
 
 ```json
 {
@@ -356,7 +367,7 @@ Result: **✅ pass**, HTTP 422, 51 ms
 POST /balance
 {"address":"0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b","chain":"ethereum","token":"0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"}
 ```
-Result: **✅ pass**, HTTP 422, 54 ms
+Result: **✅ pass**, HTTP 422, 58 ms
 
 ```json
 {
@@ -401,7 +412,7 @@ Result: **✅ pass**, HTTP 400, 2 ms
 POST /tx
 {"tx_hash":"0x24939aea5527978b101b5247f4e221e0d2531ec3da41414e4fb1c511959103db","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 200, 69 ms
+Result: **✅ pass**, HTTP 200, 70 ms
 
 ```json
 {
@@ -428,7 +439,7 @@ Independent check: independent eth_getTransactionByHash/Receipt: from 0x95b285f1
 POST /tx
 {"tx_hash":"0x42d10cd6564aa148df29b0d073cbff588de0d2a6e37dc8dea252b3c6d2accad2","chain":"eth"}
 ```
-Result: **✅ pass**, HTTP 200, 55 ms
+Result: **✅ pass**, HTTP 200, 68 ms
 
 ```json
 {
@@ -455,7 +466,7 @@ Independent check: independent eth_getTransactionByHash/Receipt: from 0x9b2f1aea
 POST /tx
 {"tx_hash":"0x7892290dfa5239976d78b0405beefaf0d2247a1ae43a41ea1a7994ab2f313cfb","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 200, 90 ms
+Result: **✅ pass**, HTTP 200, 57 ms
 
 ```json
 {
@@ -482,7 +493,7 @@ Independent check: independent eth_getTransactionByHash/Receipt: from 0x0f512ce3
 POST /tx
 {"tx_hash":"0xe4c1e5492f35aa32e825eee0ef53e812eaa2f310abb0559268e44fe842cfe403","chain":"base"}
 ```
-Result: **✅ pass**, HTTP 200, 73 ms
+Result: **✅ pass**, HTTP 200, 60 ms
 
 ```json
 {
@@ -509,7 +520,7 @@ Independent check: independent eth_getTransactionByHash/Receipt: from 0x05c69c25
 POST /tx
 {"tx_hash":"0x98b9bd84b18c825f798b836e65f66195763878a3f42c285a31c2ccebaa68fcaf","chain":"Ethereum Sepolia"}
 ```
-Result: **✅ pass**, HTTP 200, 60 ms
+Result: **✅ pass**, HTTP 200, 70 ms
 
 ```json
 {
@@ -536,7 +547,7 @@ Independent check: independent eth_getTransactionByHash/Receipt: from 0xa9e83e15
 POST /tx
 {"tx_hash":"0x11741d58ba1285ee59310bd49171295e220f09da4c4c295e1d74480802f3ee2d","chain":"sepolia"}
 ```
-Result: **✅ pass**, HTTP 200, 61 ms
+Result: **✅ pass**, HTTP 200, 76 ms
 
 ```json
 {
@@ -563,7 +574,7 @@ Independent check: to = 0xe60a01687c8ac474e69c9395ef3f80ac64a12105 (receipt.cont
 POST /tx
 {"tx_hash":"aAwghoGpqFEENnvpFEdco5XRPEjqX3uERnYupHycYuzZXpgE2jcN4ArUrFPV8ygoGErmEfrBuqu8a388TYJzkam","chain":"solana"}
 ```
-Result: **✅ pass**, HTTP 200, 646 ms
+Result: **✅ pass**, HTTP 200, 533 ms
 
 ```json
 {
@@ -592,7 +603,7 @@ Independent check: independent getTransaction: fee payer H8sMJSCQxfKiFTCfDR3DUML
 POST /tx
 {"tx_hash":"3ZpDZWmsEmnUZV2r5EYEiTfuZCnsngjStWHaWngFcyMkDo6Lz5FJuRK91NEP5huLTMtGWZaWPquxMTcDkfbZmVE5","chain":"Solana"}
 ```
-Result: **✅ pass**, HTTP 200, 526 ms
+Result: **✅ pass**, HTTP 200, 295 ms
 
 ```json
 {
@@ -628,7 +639,7 @@ Independent check: independent getTransaction: fee payer H8sMJSCQxfKiFTCfDR3DUML
 POST /tx
 {"tx_hash":"3hAwEWKLY84iwe2nrZWHZkLuSzq2rDf3UcZKBEXnkWdH6VeFwt36jAsZRtNMh8mmxPExAdFB6q2wF76HRGzhjig6","chain":"solana"}
 ```
-Result: **✅ pass**, HTTP 200, 470 ms
+Result: **✅ pass**, HTTP 200, 261 ms
 
 ```json
 {
@@ -680,7 +691,7 @@ Independent check: independent getTransaction: fee payer DtvmxrTACskMG2W8a6KXgSe
 POST /tx
 {"tx_hash":"aAwghoGpqFEENnvpFEdco5XRPEjqX3uERnYupHycYuzZXpgE2jcN4ArUrFPV8ygoGErmEfrBuqu8a388TYJzkam"}
 ```
-Result: **✅ pass**, HTTP 200, 418 ms
+Result: **✅ pass**, HTTP 200, 275 ms
 
 ```json
 {
@@ -709,7 +720,7 @@ Independent check: independent getTransaction: fee payer H8sMJSCQxfKiFTCfDR3DUML
 POST /tx
 {"tx_hash":"0xe4c1e5492f35aa32e825eee0ef53e812eaa2f310abb0559268e44fe842cfe403"}
 ```
-Result: **✅ pass**, HTTP 200, 813 ms
+Result: **✅ pass**, HTTP 200, 794 ms
 
 ```json
 {
@@ -737,7 +748,7 @@ Independent check: independent eth_getTransactionByHash/Receipt: from 0x05c69c25
 POST /tx
 {"tx_hash":"0x98b9bd84b18c825f798b836e65f66195763878a3f42c285a31c2ccebaa68fcaf","chain":""}
 ```
-Result: **✅ pass**, HTTP 200, 385 ms
+Result: **✅ pass**, HTTP 200, 425 ms
 
 ```json
 {
@@ -765,7 +776,7 @@ Independent check: independent eth_getTransactionByHash/Receipt: from 0xa9e83e15
 POST /tx
 {"tx_hash":"0xabababababababababababababababababababababababababababababababab","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 200, 200 ms
+Result: **✅ pass**, HTTP 200, 215 ms
 
 ```json
 {
@@ -797,7 +808,7 @@ Result: **✅ pass**, HTTP 200, 200 ms
 POST /tx
 {"tx_hash":"DyXZZCSiBREJ8YZ5cULd7PVdKpbkhHvHJ7otbJmLJajJtRsyq1irMMqKimYeKvRmZ8Sc2qWLhKjYR4ekM8RSzkV","chain":"solana"}
 ```
-Result: **✅ pass**, HTTP 200, 780 ms
+Result: **✅ pass**, HTTP 200, 407 ms
 
 ```json
 {
@@ -819,7 +830,7 @@ Result: **✅ pass**, HTTP 200, 780 ms
 POST /tx
 {"tx_hash":"0x1234","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 400, 1 ms
+Result: **✅ pass**, HTTP 400, 3 ms
 
 ```json
 {
@@ -834,7 +845,7 @@ Result: **✅ pass**, HTTP 400, 1 ms
 POST /tx
 {"tx_hash":"aAwghoGpqFEENnvpFEdco5XRPEjqX3uERnYupHycYuzZXpgE2jcN4ArUrFPV8ygoGErmEfrBuqu8a388TYJzkam","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 200, 104 ms
+Result: **✅ pass**, HTTP 200, 227 ms
 
 ```json
 {
@@ -863,7 +874,7 @@ Independent check: independent getTransaction: fee payer H8sMJSCQxfKiFTCfDR3DUML
 POST /tx
 {"tx_hash":"0x24939aea5527978b101b5247f4e221e0d2531ec3da41414e4fb1c511959103db","chain":"bitcoin"}
 ```
-Result: **✅ pass**, HTTP 200, 148 ms
+Result: **✅ pass**, HTTP 200, 333 ms
 
 ```json
 {
@@ -891,7 +902,7 @@ Independent check: independent eth_getTransactionByHash/Receipt: from 0x95b285f1
 POST /tx
 {"tx_hash":"0xe4c1e5492f35aa32e825eee0ef53e812eaa2f310abb0559268e44fe842cfe403","chain":"ethereum"}
 ```
-Result: **✅ pass**, HTTP 200, 225 ms
+Result: **✅ pass**, HTTP 200, 435 ms
 
 ```json
 {

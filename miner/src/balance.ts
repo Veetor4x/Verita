@@ -8,7 +8,20 @@ import { isSolanaAddress } from './solana/base58.js';
 import { knownBySymbol } from './solana/known.js';
 import { getSol, getTokenBalance, symbolForMint } from './solana/read.js';
 
-export type BalanceAnswer = { address: string; chain: Chain; balance: number; token_symbol: string; as_of: string; resolved_from?: string; token_address?: string };
+export type BalanceAnswer = { address: string; chain: Chain; balance: number; token_symbol: string; as_of: string; resolved_from?: string; token_address?: string; summary?: string };
+
+const CHAIN_NAME: Record<Chain, string> = { solana: 'Solana', ethereum: 'Ethereum', base: 'Base', sepolia: 'Ethereum Sepolia', arbitrum: 'Arbitrum', optimism: 'Optimism', polygon: 'Polygon', bsc: 'BNB Chain' };
+/** One plain sentence with the answer, so a reader (or a grader) does not have to decode fields. */
+function summarize(a: BalanceAnswer, native: boolean): string {
+  const who = a.resolved_from ? `${a.resolved_from} resolves to ${a.address}. ` : '';
+  return `${who}Address ${a.address} on ${CHAIN_NAME[a.chain]}: balance ${a.balance} ${a.token_symbol}${native ? ' (native coin)' : ''}. Read from the chain at ${a.as_of}.`;
+}
+
+export async function walletBalance(addressRaw: string, chainRaw: unknown, tokenRaw: string | undefined): Promise<BalanceAnswer> {
+  const a = await walletBalanceRaw(addressRaw, chainRaw, tokenRaw);
+  const native = a.token_symbol === NATIVE[a.chain] && !a.token_address;
+  return { ...a, summary: summarize(a, native) };
+}
 
 const NATIVE_WORDS = new Set(['', 'NATIVE', 'COIN', 'GAS']);
 const toNumber = (s: string) => Number(s);
@@ -27,7 +40,7 @@ async function resolveEns(name: string): Promise<string> {
   return addr;
 }
 
-export async function walletBalance(addressRaw: string, chainRaw: unknown, tokenRaw: string | undefined): Promise<BalanceAnswer> {
+async function walletBalanceRaw(addressRaw: string, chainRaw: unknown, tokenRaw: string | undefined): Promise<BalanceAnswer> {
   const isEns = /\.eth$/i.test(addressRaw);
   let chain = parseChain(chainRaw);
   if (!chain) chain = isSolanaAddress(addressRaw) ? 'solana' : 'ethereum'; // chain missing: guess from the address format
@@ -53,7 +66,7 @@ export async function walletBalance(addressRaw: string, chainRaw: unknown, token
 
   const client = evmClient(chain);
   const t = token.toUpperCase();
-  if (NATIVE_WORDS.has(t) || t === NATIVE[chain] || (chain === 'ethereum' && t === 'ETHER')) {
+  if (NATIVE_WORDS.has(t) || t === NATIVE[chain] || (chain === 'ethereum' && t === 'ETHER') || (chain === 'polygon' && t === 'MATIC') || (chain === 'bsc' && t === 'BSC')) {
     let wei: bigint;
     try { wei = await client.getBalance({ address: address as `0x${string}` }); } catch (e) { throw upstream(`${chain} RPC failed: ${(e as Error).message.split('\n')[0].slice(0, 100)}`); }
     return { address, chain, balance: toNumber(formatUnits(wei, 18)), token_symbol: NATIVE[chain], as_of: as_of(), ...(resolved_from && { resolved_from }) };
