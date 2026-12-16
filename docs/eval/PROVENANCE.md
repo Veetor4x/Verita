@@ -2,6 +2,13 @@
 
 Where each row's truth came from, and which parts are synthetic. All data was collected on 2026-12-16 UTC.
 
+## The `truth` field
+`truth` is the reference answer the judge compares miners' answers with. It was derived from the verified `chosen` answer, so the two cannot disagree:
+- WALLET_BALANCE_CHECK_GENERAL and ONCHAIN_TX_LOOKUP_GENERAL: `truth` is the same text as `chosen` (the chain readings described below).
+- URL_SAFE_GENERAL: `truth` is `chosen` without the trailing source link.
+- FACT_CHECK_GENERAL: `truth` is the verdict and reasoning of `chosen`, without the source list. The sources stay in `chosen`.
+Nothing new was looked up for `truth`, so its provenance is the same as `chosen`'s below. `truth` never equals `rejected`.
+
 ## What is synthetic
 - **Every `rejected` answer in all four files is synthetic.** We wrote it to be plausible but wrong.
 - The `prompt` wording is written by us from templates.
