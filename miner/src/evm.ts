@@ -5,8 +5,8 @@ import type { Chain } from './chains.js';
 
 const list = (env: string | undefined, defaults: string[]) => [...(env ? env.split(',').map((s) => s.trim()).filter(Boolean) : []), ...defaults];
 
-const RPCS: Record<Exclude<Chain, 'solana'>, string[]> = {
-  ethereum: list(process.env.ETHEREUM_RPC_URL, ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com', 'https://cloudflare-eth.com']),
+export const RPCS: Record<Exclude<Chain, 'solana'>, string[]> = {
+  ethereum: list(process.env.ETHEREUM_RPC_URL, ['https://ethereum-rpc.publicnode.com', 'https://eth.drpc.org', 'https://eth.llamarpc.com', 'https://cloudflare-eth.com']),
   base: list(process.env.BASE_RPC_URL, ['https://base-rpc.publicnode.com', 'https://mainnet.base.org', 'https://base.llamarpc.com']),
   sepolia: list(process.env.SEPOLIA_RPC_URL, ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.drpc.org']),
   arbitrum: list(process.env.ARBITRUM_RPC_URL, ['https://arb1.arbitrum.io/rpc', 'https://arbitrum-one-rpc.publicnode.com']),

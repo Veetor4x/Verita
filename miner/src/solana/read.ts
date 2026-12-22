@@ -50,7 +50,7 @@ const isVersionError = (m: string) => /version/i.test(m) && /not supported|unsup
 /** Read a transaction. Newer "versioned" transactions can be rejected by the RPC if we do not say we support them:
  *  retry once allowing version 1, and if the RPC still refuses, answer with a clean 422 (never a 5xx). */
 export async function getTransaction(sig: string): Promise<any> {
-  const ask = (v: number) => solRpc<any>('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: v, commitment: 'confirmed' }], 5_000);
+  const ask = (v: number) => solRpc<any>('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: v, commitment: 'confirmed' }], 5_000, true);
   const refuse = () => unsupported('unsupported_transaction_version', 'This Solana transaction uses a newer transaction version that this miner cannot read yet. Check it on a block explorer.');
   try { return await ask(0); } catch (e) {
     if (!(e instanceof HttpError) || !isVersionError(e.message)) throw e;

@@ -19,19 +19,28 @@ async function call<T>(url: string, method: string, params: unknown[], timeoutMs
   return j.result as T;
 }
 
-export function solRpc<T = any>(method: string, params: unknown[], timeoutMs = 4_000): Promise<T> {
+/** nullIsMiss: a pruned node answers "null" (not found) for old data. Do not let that fast answer win; use it only if no other node has the data. */
+export function solRpc<T = any>(method: string, params: unknown[], timeoutMs = 4_000, nullIsMiss = false): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    let started = 0, failed = 0, done = false, last = 'no endpoint answered';
+    let started = 0, failed = 0, nulls = 0, done = false, last = 'no endpoint answered';
     const startNext = () => {
       if (done || started >= ENDPOINTS.length) return;
       const url = ENDPOINTS[started++];
       const hedge = setTimeout(startNext, HEDGE_MS);
       call<T>(url, method, params, timeoutMs).then(
-        (r) => { clearTimeout(hedge); if (!done) { done = true; resolve(r); } },
+        (r) => {
+          clearTimeout(hedge);
+          if (done) return;
+          if (nullIsMiss && r === null) { // keep asking the other nodes; only if all of them are done is "null" the answer
+            if (++nulls + failed >= ENDPOINTS.length) { done = true; resolve(r); } else startNext();
+            return;
+          }
+          done = true; resolve(r);
+        },
         (e: Error) => {
           clearTimeout(hedge);
           last = e.name === 'TimeoutError' ? 'timeout' : e.message;
-          if (++failed >= ENDPOINTS.length) { if (!done) { done = true; reject(upstream(`Solana RPC ${method} failed: ${last}`)); } } else startNext();
+          if (++failed + nulls >= ENDPOINTS.length) { if (!done) { done = true; if (nulls > 0) resolve(null as T); else reject(upstream(`Solana RPC ${method} failed: ${last}`)); } } else startNext();
         },
       );
     };

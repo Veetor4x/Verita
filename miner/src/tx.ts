@@ -1,12 +1,12 @@
 // ONCHAIN_TX_LOOKUP_GENERAL: tx hash / signature (+ optional chain) -> status, from, to, block, value.
-import { formatEther, TransactionNotFoundError, TransactionReceiptNotFoundError } from 'viem';
+import { formatEther, getContractAddress, TransactionNotFoundError, TransactionReceiptNotFoundError } from 'viem';
 import { EXPLORER, NATIVE, parseChain, type Chain } from './chains.js';
 import { bad, upstream, unsupported, HttpError } from './errors.js';
-import { evmClient } from './evm.js';
+import { evmClient, RPCS } from './evm.js';
 import { isSolanaSignature, parseSolanaTx } from './solana/tx.js';
 import { getSignatureStatus, getTransaction } from './solana/read.js';
 
-export type TxStatus = 'confirmed' | 'reverted' | 'pending' | 'not_found';
+export type TxStatus = 'confirmed' | 'reverted' | 'mined' | 'pending' | 'not_found';
 export type TxAnswer = {
   tx_hash: string; chain: Chain | 'unknown'; status: TxStatus;
   from: string | null; to: string | null; block_number: number | null;
@@ -18,24 +18,56 @@ const EVM_CHAINS: Exclude<Chain, 'solana'>[] = ['ethereum', 'base', 'arbitrum', 
 const notFound = (tx_hash: string, chain: Chain | 'unknown', extra: Record<string, unknown> = {}): TxAnswer =>
   ({ tx_hash, chain, status: 'not_found', from: null, to: null, block_number: null, value_eth: null, ...extra });
 
+const SELECTORS: Record<string, string> = { '0x095ea7b3': 'approve', '0xa9059cbb': 'transfer', '0x23b872dd': 'transferFrom', '0xd0e30db0': 'deposit', '0x2e1a7d4d': 'withdraw' };
+
+/** Some nodes answer "no receipt" (null) for a mined transaction instead of an error, so viem never tries the next node. Ask every node ourselves. */
+type NodeReceipt = { status: string; gasUsed: string; effectiveGasPrice?: string; blockNumber: string; contractAddress?: string | null; from?: string; to?: string | null };
+async function receiptFromAnyNode(chain: Exclude<Chain, 'solana'>, hash: string, need: (r: NodeReceipt) => boolean = () => true): Promise<NodeReceipt | null> {
+  for (const url of RPCS[chain]) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(3_500),
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash] }) });
+      const j = (await r.json()) as { result?: { status: string; gasUsed: string; effectiveGasPrice?: string; blockNumber: string; contractAddress?: string | null; from?: string; to?: string | null } | null };
+      if (j.result && need(j.result as NodeReceipt)) return j.result as NodeReceipt;
+    } catch { /* try the next node */ }
+  }
+  return null;
+}
+
 async function evmTx(hash: string, chain: Exclude<Chain, 'solana'>): Promise<TxAnswer> {
   const client = evmClient(chain);
   const h = hash as `0x${string}`;
   try {
-    const [tx, receipt] = await Promise.all([
+    const [tx, receipt0] = await Promise.all([
       client.getTransaction({ hash: h }).catch((e) => { if (e instanceof TransactionNotFoundError) return null; throw e; }),
       client.getTransactionReceipt({ hash: h }).catch((e) => { if (e instanceof TransactionReceiptNotFoundError) return null; throw e; }),
     ]);
-    if (!tx && !receipt) return notFound(hash, chain);
+    if (!tx && !receipt0) return notFound(hash, chain);
+    // A transaction that has a block number is mined, even when this node has no receipt for it: look for the receipt on the other nodes.
+    const mined = !!receipt0 || (tx?.blockNumber ?? null) !== null;
+    const noAddr = !!receipt0 && !receipt0.to && !receipt0.contractAddress && !tx?.to; // a creation whose node left the new address out
+    const alt = (!receipt0 && mined) ? await receiptFromAnyNode(chain, hash) : noAddr ? await receiptFromAnyNode(chain, hash, (r) => !!r.contractAddress) : null;
+    const ok = receipt0 ? receipt0.status === 'success' : alt ? alt.status === '0x1' : null;
+    const blockBig = receipt0?.blockNumber ?? (alt ? BigInt(alt.blockNumber) : tx?.blockNumber ?? null);
+    const gasUsed = receipt0 ? receipt0.gasUsed : alt ? BigInt(alt.gasUsed) : null;
+    const price = receipt0 ? receipt0.effectiveGasPrice : alt?.effectiveGasPrice ? BigInt(alt.effectiveGasPrice) : null;
     const value = tx ? Number(formatEther(tx.value)) : null;
+    let timestamp: string | null = null;
+    if (blockBig !== null) { try { timestamp = new Date(Number((await client.getBlock({ blockNumber: blockBig })).timestamp) * 1000).toISOString(); } catch { /* optional detail */ } }
+    const sel = tx?.input && tx.input.length >= 10 ? tx.input.slice(0, 10) : null;
+    const kind = !tx ? undefined : !tx.to ? 'contract creation' : tx.input && tx.input !== '0x' ? 'contract call' : 'native transfer';
     return {
       tx_hash: hash, chain,
-      status: !receipt ? 'pending' : receipt.status === 'success' ? 'confirmed' : 'reverted',
-      from: (tx?.from ?? receipt?.from ?? null) as string | null,
-      to: (tx?.to ?? receipt?.to ?? receipt?.contractAddress ?? null) as string | null, // contract creation: the new contract
-      block_number: receipt ? Number(receipt.blockNumber) : null,
+      status: !mined ? 'pending' : ok === null ? 'mined' : ok ? 'confirmed' : 'reverted',
+      from: (tx?.from ?? receipt0?.from ?? alt?.from ?? null) as string | null,
+      to: (tx?.to ?? receipt0?.to ?? receipt0?.contractAddress ?? alt?.to ?? alt?.contractAddress ?? (tx && !tx.to ? getContractAddress({ from: tx.from, nonce: BigInt(tx.nonce) }) : null)) as string | null, // contract creation: the new contract
+      block_number: blockBig === null ? null : Number(blockBig),
       value_eth: value, value_native: value, symbol: NATIVE[chain],
-      gas_used: receipt ? Number(receipt.gasUsed) : null,
+      gas_used: gasUsed === null ? null : Number(gasUsed),
+      ...(gasUsed !== null && price ? { fee_native: Number(formatEther(gasUsed * price)) } : {}),
+      ...(timestamp && { timestamp }),
+      ...(kind && { kind }),
+      ...(kind === 'contract call' && sel && { method_selector: sel, ...(SELECTORS[sel] && { method: SELECTORS[sel] }) }),
       explorer_url: EXPLORER[chain] + hash,
     };
   } catch (e) {
@@ -61,12 +93,18 @@ async function solanaTx(sig: string): Promise<TxAnswer> {
 /** One plain sentence, so a reader (or a grader) sees the answer without decoding fields. */
 export function summarize(a: TxAnswer): string {
   const where = a.chain === 'unknown' ? 'any supported chain' : a.chain;
-  if (a.status === 'not_found') return `Transaction ${a.tx_hash} was not found on ${a.chain === 'unknown' ? 'any supported chain (' + EVM_CHAINS.join(', ') + ')' : a.chain}. It may not exist, or the node may have pruned it.`;
+  if (a.status === 'not_found') {
+    const n = Array.isArray(a.checked_chains) ? a.checked_chains.length : 0;
+    return `Transaction ${a.tx_hash} was not found on ${a.chain === 'unknown' ? 'any supported chain (' + EVM_CHAINS.join(', ') + ')' : a.chain}${n > 1 ? ` or the other ${n - 1} EVM chains checked` : ''}. No transaction with this hash exists there (it may be mistyped, dropped, or not yet broadcast).`;
+  }
   const unit = a.symbol ?? 'ETH';
-  const state = a.status === 'confirmed' ? 'succeeded' : a.status === 'reverted' ? 'FAILED (reverted)' : 'is pending';
+  const state = a.status === 'confirmed' ? 'succeeded' : a.status === 'reverted' ? 'FAILED (reverted)' : a.status === 'mined' ? 'was mined (success or failure could not be read from the nodes)' : 'is pending (not yet in a block)';
   const block = a.block_number === null ? '' : ` in block ${a.block_number}`;
+  const when = typeof a.timestamp === 'string' ? ` at ${a.timestamp.slice(0, 16).replace('T', ' ')} UTC` : '';
   const val = a.value_native ?? a.value_eth;
-  return `Transaction ${a.tx_hash} on ${where} ${state}${block}. From ${a.from ?? 'unknown'} to ${a.to ?? 'unknown'}. Value: ${val === null || val === undefined ? 'unknown' : val + ' ' + unit}.`;
+  const gas = a.gas_used == null ? '' : ` Gas used: ${a.gas_used}${typeof a.fee_native === 'number' ? `, fee ${a.fee_native} ${unit}` : ''}.`;
+  const what = a.kind ? ` Type: ${a.kind}${a.method ? ` (${a.method})` : a.method_selector ? ` (method ${a.method_selector})` : ''}.` : '';
+  return `Transaction ${a.tx_hash} on ${where} ${state}${block}${when}. From ${a.from ?? 'unknown'} to ${a.to ?? 'unknown'}. Value: ${val === null || val === undefined ? 'unknown' : val + ' ' + unit}.${gas}${what}`;
 }
 
 export async function lookupTx(hashRaw: string, chainRaw: unknown): Promise<TxAnswer> {
