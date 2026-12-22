@@ -98,6 +98,37 @@ intent_mapping:
       block_number: { path: block_number }
       value_eth: { path: value_eth }
 
+input_schema:
+  type: object
+  properties:
+    address:
+      type: string
+      description: "Wallet address or ENS name (balance lookups)."
+    tx_hash:
+      type: string
+      description: "Transaction hash or Solana signature (transaction lookups)."
+    chain:
+      type: string
+      description: "solana, ethereum, base, sepolia, arbitrum, optimism, polygon or bsc."
+    token:
+      type: string
+      description: "Token symbol or contract/mint address; empty for the native coin."
+
+output_schema:
+  type: object
+  properties:
+    address: { type: [string, "null"] }
+    chain: { type: [string, "null"] }
+    balance: { type: [number, string, "null"] }
+    token_symbol: { type: [string, "null"] }
+    as_of: { type: [string, "null"] }
+    tx_hash: { type: [string, "null"] }
+    status: { type: [string, "null"] }
+    from: { type: [string, "null"] }
+    to: { type: [string, "null"] }
+    block_number: { type: [number, string, "null"] }
+    value_eth: { type: [number, string, "null"] }
+
 semantics:
   signal_mapping:
     label_field: status
