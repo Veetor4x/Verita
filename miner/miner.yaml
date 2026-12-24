@@ -8,7 +8,7 @@ description: >-
   third-party API. Wallet balances (native coin, SPL tokens, ERC-20 tokens, ENS .eth names)
   and transaction lookups on Solana, Ethereum, Base, Ethereum Sepolia, Arbitrum, Optimism,
   Polygon and BNB Chain (bsc).
-base_url: https://verita-solana-miner.onrender.com
+base_url: https://verita-solana-miner.vercel.app
 
 docs:
   website: https://github.com/Veetor4x/Verita/tree/main/miner
