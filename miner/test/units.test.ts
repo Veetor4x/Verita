@@ -91,3 +91,61 @@ test('tx lookup: the hash format decides, a wrong or unknown chain is never an e
     assert.equal(nf.status, 'not_found'); assert.match(String(nf.summary), /not found/);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('tx lookup: a node that dropped old history does not turn a real transaction into "not found"', async () => {
+  const { lookupTx } = await import('../src/tx.js');
+  const { RPCS } = await import('../src/evm.js');
+  const realFetch = globalThis.fetch;
+  const hash = '0x' + 'ab'.repeat(32), from = '0x' + '11'.repeat(20), to = '0x' + '22'.repeat(20);
+  // Every node answers null, except the second Ethereum node, which still has the old block.
+  let limited = 1; // and it is busy the first time
+  globalThis.fetch = (async (url: any, init: any) => {
+    if (String(url).startsWith(RPCS.ethereum[1]) && limited-- > 0) return new Response('{"error":{"message":"too many requests"}}', { status: 429 });
+    const r = JSON.parse(init.body); const has = String(url).startsWith(RPCS.ethereum[1]) && r.params[0] === hash;
+    const result = !has ? null
+      : r.method === 'eth_getTransactionByHash' ? { hash, from, to, value: '0x7a69', blockNumber: '0xb443', blockHash: '0x' + '00'.repeat(32), transactionIndex: '0x0', nonce: '0x0', gas: '0x5208', input: '0x', type: '0x0', v: '0x1b', r: '0x1', s: '0x1', gasPrice: '0x1' }
+      : { status: '0x1', gasUsed: '0x5208', effectiveGasPrice: '0x1', blockNumber: '0xb443', from, to };
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: r.id, result }), { status: 200 });
+  }) as any;
+  try {
+    const a = await lookupTx(hash, 'ethereum');
+    assert.deepEqual([a.status, a.block_number, a.from, a.to, a.gas_used], ['confirmed', 46147, from, to, 21000]);
+    assert.match(String(a.summary), /Value: 0\.000000000000031337 ETH/); // never 3.1337e-14
+    assert.equal((await lookupTx('0x' + 'cd'.repeat(32), 'ethereum')).status, 'not_found'); // no node has it
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('tx answer: a failed transaction never says that value moved', async () => {
+  const { summarize } = await import('../src/tx.js');
+  const { parseSolanaTx } = await import('../src/solana/tx.js');
+  const evm = { tx_hash: '0xab', chain: 'ethereum' as const, status: 'reverted' as const, from: '0x1', to: '0x2', block_number: 5, value_eth: 0.5, symbol: 'ETH' };
+  assert.match(summarize(evm), /FAILED \(reverted\) in block 5\..*No value moved, because the transaction failed \(it asked to send 0\.5 ETH\)/);
+  const tx = (err: unknown) => ({ slot: 7, meta: { err, fee: 5000 }, transaction: { message: { accountKeys: [{ pubkey: 'Payer' }, { pubkey: 'Friend' }],
+    instructions: [{ program: 'system', programId: '11111111111111111111111111111111', parsed: { type: 'transfer', info: { source: 'Payer', destination: 'Friend', lamports: 1e9 } } }] } } });
+  const ok = parseSolanaTx('sig', tx(null)), bad = parseSolanaTx('sig', tx({ InstructionError: [0, { Custom: 1 }] }));
+  assert.deepEqual([ok.status, ok.to, ok.value_eth], ['confirmed', 'Friend', 1]);
+  assert.deepEqual([bad.status, bad.to, bad.value_eth, bad.token_transfers], ['reverted', '11111111111111111111111111111111', 0, undefined]);
+});
+
+test('solana: a finished transaction is never called pending because the node with old history was busy', async () => {
+  const { lookupTx } = await import('../src/tx.js');
+  const realFetch = globalThis.fetch;
+  const sig = '5uzeCfo9SJjvS7htrSCJZeoFucMfZtJHySJEgCZdp37tz3WqCzL8DLu5hEzUEZiPWxcXo9KffaA5WXGDRm3FBhb7';
+  const full = { slot: 7, meta: { err: null, fee: 5000 }, transaction: { message: { accountKeys: [{ pubkey: 'Payer' }], instructions: [{ program: 'system', programId: '1', parsed: { type: 'transfer', info: { source: 'Payer', destination: 'Friend', lamports: 2e9 } } }] } } };
+  const run = async (busyFor: number, status: object | null) => {
+    let asked = 0; // the main node answers 429 to its first `busyFor` getTransaction calls; the other node has dropped the data
+    globalThis.fetch = (async (url: any, init: any) => {
+      const r = JSON.parse(init.body); const main = String(url).includes('mainnet-beta');
+      if (r.method === 'getSignatureStatuses') return new Response(JSON.stringify({ result: { value: [status] } }));
+      if (main && asked++ < busyFor) return new Response('', { status: 429 });
+      return new Response(JSON.stringify({ result: main ? full : null }));
+    }) as any;
+    try { return await lookupTx(sig, 'solana'); } finally { globalThis.fetch = realFetch; }
+  };
+  const done = { slot: 7, err: null, confirmationStatus: 'finalized' };
+  const retried = await run(1, done); assert.deepEqual([retried.status, retried.to, retried.value_eth], ['confirmed', 'Friend', 2]);
+  const partial = await run(99, done); assert.deepEqual([partial.status, partial.block_number, partial.from], ['confirmed', 7, null]);
+  assert.equal((await run(99, { ...done, err: { x: 1 } })).status, 'reverted');
+  assert.equal((await run(99, { ...done, confirmationStatus: 'processed' })).status, 'pending');
+  assert.equal((await run(99, null)).status, 'not_found');
+});

@@ -1,5 +1,5 @@
 // ONCHAIN_TX_LOOKUP_GENERAL: tx hash / signature (+ optional chain) -> status, from, to, block, value.
-import { formatEther, getContractAddress, TransactionNotFoundError, TransactionReceiptNotFoundError } from 'viem';
+import { formatEther, formatTransaction, getContractAddress, TransactionNotFoundError, TransactionReceiptNotFoundError, type RpcTransaction } from 'viem';
 import { EXPLORER, NATIVE, parseChain, type Chain } from './chains.js';
 import { bad, upstream, unsupported, HttpError } from './errors.js';
 import { evmClient, RPCS } from './evm.js';
@@ -20,28 +20,40 @@ const notFound = (tx_hash: string, chain: Chain | 'unknown', extra: Record<strin
 
 const SELECTORS: Record<string, string> = { '0x095ea7b3': 'approve', '0xa9059cbb': 'transfer', '0x23b872dd': 'transferFrom', '0xd0e30db0': 'deposit', '0x2e1a7d4d': 'withdraw' };
 
-/** Some nodes answer "no receipt" (null) for a mined transaction instead of an error, so viem never tries the next node. Ask every node ourselves. */
+/** Free nodes drop old history and then answer "null" (no such transaction / no receipt) for a real one. viem takes that null as the
+ *  answer and never tries the next node, so ask every node ourselves: the first one that has the data wins, null only if none has it. */
 type NodeReceipt = { status: string; gasUsed: string; effectiveGasPrice?: string; blockNumber: string; contractAddress?: string | null; from?: string; to?: string | null };
-async function receiptFromAnyNode(chain: Exclude<Chain, 'solana'>, hash: string, need: (r: NodeReceipt) => boolean = () => true): Promise<NodeReceipt | null> {
-  for (const url of RPCS[chain]) {
-    try {
-      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(3_500),
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash] }) });
-      const j = (await r.json()) as { result?: { status: string; gasUsed: string; effectiveGasPrice?: string; blockNumber: string; contractAddress?: string | null; from?: string; to?: string | null } | null };
-      if (j.result && need(j.result as NodeReceipt)) return j.result as NodeReceipt;
-    } catch { /* try the next node */ }
-  }
-  return null;
+async function fromAnyNode<T>(chain: Exclude<Chain, 'solana'>, method: string, hash: string, need: (r: T) => boolean = () => true): Promise<T | null> {
+  let busy = false;
+  const ask = async (url: string): Promise<T> => {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(3_500), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: [hash] }) });
+    if (r.status === 429) busy = true;
+    const j = (await r.json()) as { result?: T | null; error?: unknown };
+    if (j.error) busy = true;
+    if (!j.result || !need(j.result)) throw new Error('not on this node');
+    return j.result;
+  };
+  const all = () => Promise.any(RPCS[chain].map(ask)).catch(() => null);
+  const first = await all();
+  if (first || !busy) return first;
+  await new Promise((r) => setTimeout(r, 700)); // a node said "too many requests": it may be the only one with old data, so ask once more
+  return all();
+}
+const receiptFromAnyNode = (chain: Exclude<Chain, 'solana'>, hash: string, need?: (r: NodeReceipt) => boolean) => fromAnyNode<NodeReceipt>(chain, 'eth_getTransactionReceipt', hash, need);
+async function txFromAnyNode(chain: Exclude<Chain, 'solana'>, hash: string) {
+  const raw = await fromAnyNode<RpcTransaction>(chain, 'eth_getTransactionByHash', hash);
+  return raw && formatTransaction(raw);
 }
 
 async function evmTx(hash: string, chain: Exclude<Chain, 'solana'>): Promise<TxAnswer> {
   const client = evmClient(chain);
   const h = hash as `0x${string}`;
   try {
-    const [tx, receipt0] = await Promise.all([
+    const [tx0, receipt0] = await Promise.all([
       client.getTransaction({ hash: h }).catch((e) => { if (e instanceof TransactionNotFoundError) return null; throw e; }),
       client.getTransactionReceipt({ hash: h }).catch((e) => { if (e instanceof TransactionReceiptNotFoundError) return null; throw e; }),
     ]);
+    const tx = tx0 ?? await txFromAnyNode(chain, hash);
     if (!tx && !receipt0) return notFound(hash, chain);
     // A transaction that has a block number is mined, even when this node has no receipt for it: look for the receipt on the other nodes.
     const mined = !!receipt0 || (tx?.blockNumber ?? null) !== null;
@@ -78,10 +90,15 @@ async function evmTx(hash: string, chain: Exclude<Chain, 'solana'>): Promise<TxA
 }
 
 async function solanaTx(sig: string): Promise<TxAnswer> {
-  const tx = await getTransaction(sig);
+  let tx = await getTransaction(sig);
   if (!tx) {
     const st = await getSignatureStatus(sig);
-    return st ? { ...notFound(sig, 'solana'), status: 'pending', symbol: 'SOL' } : notFound(sig, 'solana', { symbol: 'SOL' });
+    if (!st) return notFound(sig, 'solana', { symbol: 'SOL' });
+    if (st.confirmationStatus === 'processed') return { ...notFound(sig, 'solana'), status: 'pending', symbol: 'SOL' };
+    // Already in the chain, but the node that keeps old transactions was busy: ask once more before giving a partial answer.
+    await new Promise((r) => setTimeout(r, 700));
+    tx = await getTransaction(sig).catch(() => null);
+    if (!tx) return { ...notFound(sig, 'solana'), status: st.err ? 'reverted' : 'confirmed', block_number: st.slot ?? null, symbol: 'SOL', explorer_url: EXPLORER.solana + sig };
   }
   try {
     return { ...parseSolanaTx(sig, tx), explorer_url: EXPLORER.solana + sig };
@@ -89,6 +106,9 @@ async function solanaTx(sig: string): Promise<TxAnswer> {
     throw unsupported('unsupported_transaction_version', 'This Solana transaction has a shape this miner cannot read yet. Check it on a block explorer.');
   }
 }
+
+/** 1.9e-7 -> "0.00000019": readers (and the network's grader) misread exponent notation. */
+const plain = (n: number) => (/e-/.test(String(n)) ? n.toFixed(18).replace(/0+$/, '') : String(n));
 
 /** One plain sentence, so a reader (or a grader) sees the answer without decoding fields. */
 export function summarize(a: TxAnswer): string {
@@ -102,9 +122,11 @@ export function summarize(a: TxAnswer): string {
   const block = a.block_number === null ? '' : ` in block ${a.block_number}`;
   const when = typeof a.timestamp === 'string' ? ` at ${a.timestamp.slice(0, 16).replace('T', ' ')} UTC` : '';
   const val = a.value_native ?? a.value_eth;
-  const gas = a.gas_used == null ? '' : ` Gas used: ${a.gas_used}${typeof a.fee_native === 'number' ? `, fee ${a.fee_native} ${unit}` : ''}.`;
+  const gas = a.gas_used == null ? '' : ` Gas used: ${a.gas_used}${typeof a.fee_native === 'number' ? `, fee ${plain(a.fee_native)} ${unit}` : ''}.`;
   const what = a.kind ? ` Type: ${a.kind}${a.method ? ` (${a.method})` : a.method_selector ? ` (method ${a.method_selector})` : ''}.` : '';
-  return `Transaction ${a.tx_hash} on ${where} ${state}${block}${when}. From ${a.from ?? 'unknown'} to ${a.to ?? 'unknown'}. Value: ${val === null || val === undefined ? 'unknown' : val + ' ' + unit}.${gas}${what}`;
+  const amount = val === null || val === undefined ? 'unknown' : `${plain(val)} ${unit}`;
+  const moved = a.status === 'reverted' ? `No value moved, because the transaction failed${val ? ` (it asked to send ${amount})` : ''}.` : `Value: ${amount}.`;
+  return `Transaction ${a.tx_hash} on ${where} ${state}${block}${when}. From ${a.from ?? 'unknown'} to ${a.to ?? 'unknown'}. ${moved}${gas}${what}`;
 }
 
 export async function lookupTx(hashRaw: string, chainRaw: unknown): Promise<TxAnswer> {

@@ -16,10 +16,11 @@ export function parseSolanaTx(sig: string, tx: any): TxAnswer {
   const keys: { pubkey: string }[] = tx.transaction?.message?.accountKeys ?? [];
   const payer = keys[0]?.pubkey ?? null;
   const meta = tx.meta ?? {};
+  const failed = !!meta.err; // a failed transaction is rolled back: its transfers never happened, only the fee was paid
   const ixs: Ix[] = [...(tx.transaction?.message?.instructions ?? []), ...(meta.innerInstructions ?? []).flatMap((i: any) => i.instructions ?? [])];
 
   // Native SOL moved by the fee payer (system transfers, top level and inner).
-  const transfers = ixs.filter((i) => i.program === 'system' && i.parsed?.type === 'transfer' && i.parsed.info?.source === payer)
+  const transfers = (failed ? [] : ixs).filter((i) => i.program === 'system' && i.parsed?.type === 'transfer' && i.parsed.info?.source === payer)
     .map((i) => ({ to: String(i.parsed!.info.destination), lamports: Number(i.parsed!.info.lamports) }));
   const sol = transfers.reduce((s, t) => s + t.lamports, 0) / 1e9;
   const biggest = [...transfers].sort((a, b) => b.lamports - a.lamports)[0];
@@ -28,7 +29,7 @@ export function parseSolanaTx(sig: string, tx: any): TxAnswer {
   const postBal: any[] = meta.postTokenBalances ?? [];
   const ownerOf = (tokenAccount: string) => { const idx = keys.findIndex((k) => k.pubkey === tokenAccount); return postBal.find((b) => b.accountIndex === idx)?.owner as string | undefined; };
   const mintOf = (tokenAccount: string) => { const idx = keys.findIndex((k) => k.pubkey === tokenAccount); return postBal.find((b) => b.accountIndex === idx)?.mint as string | undefined; };
-  const tokenTransfers = ixs.filter((i) => (i.program === 'spl-token' || i.program === 'spl-token-2022') && ['transfer', 'transferChecked'].includes(i.parsed?.type ?? ''))
+  const tokenTransfers = (failed ? [] : ixs).filter((i) => (i.program === 'spl-token' || i.program === 'spl-token-2022') && ['transfer', 'transferChecked'].includes(i.parsed?.type ?? ''))
     .map((i) => { const info = i.parsed!.info; const dest = String(info.destination);
       return { mint: String(info.mint ?? mintOf(dest) ?? ''), amount: Number(info.tokenAmount?.uiAmountString ?? info.amount ?? 0), to: ownerOf(dest) ?? dest }; })
     .slice(0, 5);
