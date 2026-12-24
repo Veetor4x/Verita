@@ -89,8 +89,8 @@ if (config.telegramToken) {
   } else console.warn('PUBLIC_URL not set: webhook not registered');
 } else console.warn('TELEGRAM_BOT_TOKEN not set: bot disabled');
 
-// Preview builds have no secrets: they only prove that the pages and the photo reader work on the host.
-if (process.env.VERCEL_ENV === 'preview') {
+// On Vercel without a database (a build with no secrets yet), only the pages and this photo-reader self-test run.
+if (process.env.VERCEL && !config.databaseUrl) {
   app.get('/health/ocr', async (_req, res) => {
     try {
       const { ocr } = await import('./engine/ocr.js');
