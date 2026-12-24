@@ -46,13 +46,13 @@ Chrome extension, separate Next.js frontend, screenshot/OCR input, address tags,
 ## 4. Tech stack
 - Node 20+, TypeScript, Express, grammY (Telegram, **webhook mode**), `@neondatabase/serverless` (Postgres over HTTPS), `@x402/fetch` `@x402/evm` `viem`.
 - **DB**: Postgres on **Neon** free tier.
-- **Hosting**: one **Render free** web service serves the API, the web pages and the bot webhook. UptimeRobot pings `/health` every 5 min to keep it awake. Record the demo locally if Render is slow.
+- **Hosting** (moved Dec 24, 2026): **Vercel free**, project `verita-check`, root directory `backend`, live at https://verita-check.vercel.app. It serves the API, the web pages and the bot webhook. Work after a reply must be wrapped in `waitUntil`. The old Render service ran out of free hours.
 - **No LLM is needed for the verdict.** Verdicts are deterministic rules over miner results.
 
 ## 5. Architecture
 ```
 Telegram (DM + groups) ──webhook──┐
-Browser (/ and /c/:id) ───────────┼──► Verità server (Express on Render)
+Browser (/ and /c/:id) ───────────┼──► Verità server (Express on Vercel)
                                   │        ├─ web pages (server-rendered HTML)
                                   │        ├─ extract  → links / tx / addresses / claims in text
                                   │        ├─ planner  → choose intents, escalate if unsure
@@ -125,8 +125,8 @@ API (JSON, same server):
   src/db/schema.sql  src/db/index.ts
 ```
 
-## 8. Environment variables (names only — values live in the Claude Code environment settings / Render, never in chat or git)
-`EVM_PRIVATE_KEY` (burner testnet wallet only), `TELEGRAPH_BASE_URL` (https://devnode.telegraphprotocol.com), `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `PUBLIC_URL` (the Render URL), `MAX_SPEND_PER_CHECK_USD`, `MAX_SPEND_PER_DAY_USD`, `CACHE_TTL_HOURS`, `PORT`.
+## 8. Environment variables (names only — values live in the Claude Code environment settings / Vercel, never in chat or git)
+`EVM_PRIVATE_KEY` (burner testnet wallet only), `TELEGRAPH_BASE_URL` (https://devnode.telegraphprotocol.com), `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `PUBLIC_URL` (the Vercel URL), `MAX_SPEND_PER_CHECK_USD`, `MAX_SPEND_PER_DAY_USD`, `CACHE_TTL_HOURS`, `PORT`.
 
 ## 9. Security rules
 - Testnets and a **burner wallet only**. Never ask for, paste, log or commit private keys or seed phrases. Never print `EVM_PRIVATE_KEY`.
@@ -169,4 +169,4 @@ Rule: if link check + bot aren't working by Nov 20, drop all NICE items and the 
 - **Payout eligibility for Nigeria**: confirm with organisers.
 - **Miner quality**: test each intent with known-bad and known-good inputs before relying on it.
 - **Time**: solo, 13 days. Breadth is the main risk; protect the MUST list.
-- **Hosting**: Render free tier sleeps → first reply after idle can take 30–60s. UptimeRobot pings; record demo locally.
+- **Hosting**: Vercel free plan is for non-commercial use and has monthly usage limits. The first reply after idle can be a little slower.

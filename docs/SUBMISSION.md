@@ -28,7 +28,7 @@
 | 2:45 | Look-alike wallet → 🔴; scam screenshot → 🔴 | "Address poisoning and screenshots." |
 | 3:05 | /stats, click a signal hash → Telegraph verify | "Every purchase is verifiable." |
 | 3:20 | Close | "Verità: truth, bought from many miners." |
-Tips: warm Render first (open /health); record phone + browser; show real hashes.
+Tips: open /health first to wake the server; record phone + browser; show real hashes.
 
 ## 3. Commercial summary
 - **Problem:** scam links, fake news and wallet-poisoning hit everyday users, mostly on chat apps.
