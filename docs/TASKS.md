@@ -140,3 +140,7 @@ Home page cut to hero, paste box (border beam + 3 example chips), 3-step "How it
 - ✅ "🔍 Checking more sources…" when a Round 2 purchase starts; "Still checking, almost done…" after 45 s; errors turn the placeholder into "Could not check this, try again."
 - Note: the engine has no progress hook, so Round 2 is detected by polling `purchases` (round = 2) every 2.5 s (`bot/progress.ts`). With two checks at once the note can appear slightly early. Cosmetic only.
 - Tests: `bot/progress.test.ts` (DM + group, fake Telegram). Not tried in a real Telegram chat from here.
+
+## Dec 24: hosting moved
+- ✅ Verità moved from Render (free hours used up) to Vercel: https://verita-check.vercel.app. Database, bot webhook and paid checks work there (tested with one real Telegram check).
+- ✅ Miners moved too: https://verita-solana-miner.vercel.app (Reg #6362) and https://verita-impact.vercel.app (Reg #7085), both pending evaluation.

@@ -40,7 +40,7 @@ Verità is an **autonomous buyer**: no LLM decides a verdict. The agent pays Tel
 
 ```
 Telegram (DM, groups) ──webhook──┐
-Browser ( /  /check  /c/:id  /stats ) ─┼──► Verità server (one Express app on Render)
+Browser ( /  /check  /c/:id  /stats ) ─┼──► Verità server (one Express app on Vercel)
                                        │      bot/       grammY: routing, /check, /reviews, photos
                                        │      engine/    extract → planner → verdict (deterministic)
                                        │                 checks: link, claim, payment, reviews, image
@@ -87,7 +87,7 @@ In BotFather run `/setprivacy` → **Disable**, or the bot cannot see links post
 
 **Tests:** `npm test` (about 200 unit tests; none spends money or uses the network). Live suites that do spend a little: `scripts/link-suite.mjs`, `claim-suite.mjs`, `payment-suite.mjs`, `review-suite.mjs`, `image-suite.mjs`.
 
-**Deploy:** one Render web service. Build `cd backend && npm ci --include=dev`, start `cd backend && npx tsx src/index.ts`, with the variables above. UptimeRobot pinging `/health` every 5 minutes keeps the free plan awake.
+**Deploy:** one Vercel project with root directory `backend` (settings are in `backend/vercel.json`) and the variables above. No pinging needed. It also runs on any Node host: `cd backend && npm ci --include=dev && npx tsx src/index.ts`. On Vercel keep `IMAGE_FORENSICS=off`: that feature serves a photo from memory, which is not reliable across instances.
 
 ## Wallet X-ray (Solana)
 `/wallet`: paste a Solana address (or tap Connect Phantom / Solflare: read-only Wallet Standard, only the public address). Free Solana RPC reads the SOL and SPL tokens; Telegraph miners are **bought** for prices (`CRYPTO_PRICE_USD`), a balance cross-check and a sanctions screen, all with receipts. The page shows the total in USD and the top 3 findings (🟢🟡🔴, one plain sentence each): fake or spam tokens, token approvals (delegates), concentration (>50% in one asset), and money drained within seconds. No LLM: deterministic rules. Results are in `docs/WALLET_TESTS.md`. Optional env: `SOLANA_RPC_URL`.
