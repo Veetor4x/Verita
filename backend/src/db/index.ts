@@ -1,8 +1,8 @@
 // Postgres on Neon over HTTPS. Keep it simple: a tagged-template `sql` helper.
 import { neon } from '@neondatabase/serverless';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { config } from '../config.js';
+import { sourceFile } from '../files.js';
 import type { CheckResult } from '../../../shared/types.js';
 
 let _sql: ReturnType<typeof neon> | null = null;
@@ -16,7 +16,7 @@ export function sql() {
 
 /** Create tables if missing. Run on startup. */
 export async function migrate() {
-  const text = readFileSync(fileURLToPath(new URL('./schema.sql', import.meta.url)), 'utf8');
+  const text = readFileSync(sourceFile('db/schema.sql'), 'utf8');
   for (const stmt of text.split(';').map((s: string) => s.trim()).filter(Boolean)) {
     await sql().query(stmt);
   }

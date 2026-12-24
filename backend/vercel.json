@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express",
+  "buildCommand": "npm run typecheck",
+  "functions": {
+    "src/index.ts": {
+      "includeFiles": "{src/db/schema.sql,src/web/public/**,node_modules/tesseract.js/**,node_modules/tesseract.js-core/**,node_modules/@tesseract.js-data/eng/{package.json,4.0.0/**},node_modules/{bmp-js,is-url,node-fetch,whatwg-url,tr46,webidl-conversions,regenerator-runtime,wasm-feature-detect,zlibjs,idb-keyval}/**}",
+      "maxDuration": 300
+    }
+  }
+}

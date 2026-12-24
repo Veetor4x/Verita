@@ -1,7 +1,10 @@
 // Express app: health, webhook for the Telegram bot, result pages.
 import express from 'express';
-import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { waitUntil } from '@vercel/functions';
 import { config } from './config.js';
+import { sourceFile } from './files.js';
 import { migrate, getCheck, getStats } from './db/index.js';
 import { createBot } from './bot/index.js';
 import { resultPage, statsPage, landingPage } from './web/pages.js';
@@ -14,10 +17,12 @@ process.on('unhandledRejection', (e) => console.error('unhandled:', (e as Error)
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 1); // behind Render's proxy: req.ip is the visitor (used by the paste-box rate limit)
+app.set('trust proxy', 1); // behind the host's proxy: req.ip is the visitor (used by the paste-box rate limit)
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
-app.use(express.static(fileURLToPath(new URL('./web/public', import.meta.url))));
+// One route per file in web/public (Vercel ignores express.static).
+const PUBLIC = sourceFile('web/public');
+for (const f of readdirSync(PUBLIC)) app.get(`/${f}`, (_req, res) => { res.sendFile(join(PUBLIC, f)); });
 
 app.get('/health', (_req, res) => { res.json({ ok: true }); });
 
@@ -71,14 +76,33 @@ if (config.telegramToken) {
     if (!update || typeof update.update_id !== 'number' || seen.has(update.update_id)) return;
     seen.add(update.update_id);
     if (seen.size > 1000) seen.delete(seen.values().next().value as number);
-    try { await ready; await bot.handleUpdate(update); } catch (e) { console.error('update failed:', (e as Error).message); }
+    const work = (async () => {
+      try { await ready; await bot.handleUpdate(update); } catch (e) { console.error('update failed:', (e as Error).message); }
+    })();
+    waitUntil(work); // Vercel pauses the process after the reply: keep it alive until the check is done. Does nothing elsewhere.
+    await work;
   });
   if (config.publicUrl) {
-    bot.api.setWebhook(`${config.publicUrl}/telegram/webhook`, { secret_token: config.webhookSecret || undefined, allowed_updates: ['message', 'callback_query'] })
+    waitUntil(bot.api.setWebhook(`${config.publicUrl}/telegram/webhook`, { secret_token: config.webhookSecret || undefined, allowed_updates: ['message', 'callback_query'] })
       .then(() => console.log('webhook set'))
-      .catch((e) => console.error('setWebhook failed:', e.message));
+      .catch((e) => console.error('setWebhook failed:', e.message)));
   } else console.warn('PUBLIC_URL not set: webhook not registered');
 } else console.warn('TELEGRAM_BOT_TOKEN not set: bot disabled');
 
-await migrate();
-app.listen(config.port, () => console.log(`Verità listening on :${config.port}`));
+// Preview builds have no secrets: they only prove that the pages and the photo reader work on the host.
+if (process.env.VERCEL_ENV === 'preview') {
+  app.get('/health/ocr', async (_req, res) => {
+    try {
+      const { ocr } = await import('./engine/ocr.js');
+      const { readFile } = await import('node:fs/promises');
+      const t = Date.now();
+      const r = await ocr(await readFile(join(PUBLIC, 'og.png')));
+      res.json({ ok: true, ms: Date.now() - t, text: r.text.slice(0, 200), confidence: r.confidence });
+    } catch (e) { res.status(500).json({ ok: false, error: (e as Error).message }); }
+  });
+} else await migrate();
+
+// Vercel runs the exported app itself; everywhere else we listen on PORT.
+if (!process.env.VERCEL) app.listen(config.port, () => console.log(`Verità listening on :${config.port}`));
+
+export default app;
