@@ -8,9 +8,9 @@
 
 Built solo by [Veetor4x](https://github.com/Veetor4x) for the Telegraph Protocol Hackathon S2 (track: Apps & Agents). Testnet only (Ethereum Sepolia, test USDC).
 
-- **Live:** https://verita-znay.onrender.com (home page with a paste box, `/stats` with live receipts)
+- **Live:** https://verita-check.vercel.app (home page with a paste box, `/stats` with live receipts)
 - **Bot:** [@AskVeritaBot](https://t.me/AskVeritaBot)
-- **Proof:** [receipts](docs/RECEIPTS.md) · [/stats](https://verita-znay.onrender.com/stats)
+- **Proof:** [receipts](docs/RECEIPTS.md) · [/stats](https://verita-check.vercel.app/stats)
 
 ## What it checks
 
@@ -94,7 +94,7 @@ In BotFather run `/setprivacy` → **Disable**, or the bot cannot see links post
 
 ## Receipts and proof
 
-Every purchase is public and verifiable: see [docs/RECEIPTS.md](docs/RECEIPTS.md) (deposit transactions, one purchase per intent, ledger) and the live [/stats](https://verita-znay.onrender.com/stats) page (latest signal hashes, each linking to Telegraph's verify endpoint).
+Every purchase is public and verifiable: see [docs/RECEIPTS.md](docs/RECEIPTS.md) (deposit transactions, one purchase per intent, ledger) and the live [/stats](https://verita-check.vercel.app/stats) page (latest signal hashes, each linking to Telegraph's verify endpoint).
 
 ## Honest limits
 
